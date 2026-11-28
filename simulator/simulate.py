@@ -11,6 +11,7 @@ Modes:
 Misalen:
   python simulate.py backfill --days 14 --out sample.jsonl          # Kafka ke bagair, file mein
   python simulate.py backfill --days 30 --brokers localhost:29092   # Kafka mein
+  python simulate.py backfill --days 14 --end 2026-11-25T18:30 ...  # pehle ki history se pehle wale 14 din
   python simulate.py live --brokers localhost:29092 --speed 30
 """
 import argparse
@@ -400,7 +401,8 @@ class Sink:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("mode", choices=["backfill", "live"])
-    ap.add_argument("--days", type=int, default=14, help="backfill: kitne din pehle se")
+    ap.add_argument("--days", type=int, default=14, help="backfill: kitne din ki history")
+    ap.add_argument("--end", help="backfill ka aakhri waqt, UTC, jaise 2026-11-25T18:30 (default: abhi). Purani history ke upar overlap se bachne ke liye")
     ap.add_argument("--users", type=int, default=2000)
     ap.add_argument("--sessions-per-day", type=int, default=3000, help="~4%% sessions order tak jate hain")
     ap.add_argument("--ping-seconds", type=int, default=60, help="rider location kitne second baad")
@@ -415,7 +417,8 @@ def main():
     now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
     sim = Sim(a)
     if a.mode == "backfill":
-        start, end = now - timedelta(days=a.days), now
+        end = datetime.fromisoformat(a.end).replace(tzinfo=timezone.utc) if a.end else now
+        start = end - timedelta(days=a.days)
         print(f"Backfill: {start:%Y-%m-%d %H:%M} se {end:%Y-%m-%d %H:%M} UTC", file=sys.stderr)
         sim.run(start, end, live=False)
     else:

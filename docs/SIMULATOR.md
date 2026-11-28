@@ -76,7 +76,8 @@ docker compose --profile streaming run --rm simulator backfill --days 14 --broke
 ## Options
 | Option | Default | Matlab |
 |---|---|---|
-| `--days` | 14 | backfill: kitne din pehle se |
+| `--days` | 14 | backfill: kitne din ki history |
+| `--end` | abhi | backfill ka aakhri waqt (UTC, `2026-11-25T18:30`). Purani history ke overlap se bachne ke liye |
 | `--sessions-per-day` | 3000 | roz ke sessions (~200 orders/din) |
 | `--users` | 2000 | fake users |
 | `--dirty` | 0.02 | kharab events ka hissa (0 = saaf) |
