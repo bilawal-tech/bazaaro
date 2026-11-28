@@ -1,11 +1,11 @@
 # Data Lake: Bronze layer
 
-Kafka ke saare `bazaaro.*` topics raw Parquet files ki shakal mein S3 (locally MinIO) mein jama hote hain.
+Kafka ke saare `bazaaro.*` topics raw Parquet files ki shakal mein S3 (locally SeaweedFS) mein jama hote hain.
 Ye "Bronze" layer hai: data **jaisa aaya waisa hi** rakha jata hai, koi parsing ya safai nahi. Toota hua JSON, duplicates, galat types, sab mehfooz.
 Safai Silver layer (Spark, Chat 6) mein hogi.
 
 ```
-Kafka topics -> bronze-writer (Python) -> MinIO bucket "bazaaro-lake"
+Kafka topics -> bronze-writer (Python) -> S3 bucket "bazaaro-lake" (SeaweedFS)
 ```
 
 ## Chalana
@@ -14,9 +14,13 @@ Kafka topics -> bronze-writer (Python) -> MinIO bucket "bazaaro-lake"
 docker compose --profile streaming --profile lake up -d --build
 docker compose logs -f bronze-writer
 ```
-- MinIO console: http://localhost:9001 (user `bazaaro`, password `bazaaro-local-pass`, sirf local). Bucket `bazaaro-lake` pehli baar khud ban jata hai.
+- Files dekhne ka web UI: http://localhost:8888/buckets/ (bucket `bazaaro-lake`, phir `bronze`). Bucket pehli baar khud ban jata hai.
+- S3 API: `http://localhost:8333`, keys `bazaaro` / `bazaaro-local-pass` (`lake/seaweedfs-s3.json`, sirf local development ke liye).
+- Pehli baar S3 store ko uthne mein 10-20 second lagte hain, writer tab tak khud intezaar karta hai.
 - Writer purane messages bhi padhta hai (`earliest`), to Kafka mein jo pehle se hai wo bhi lake mein aa jata hai.
 - Naye events aate rahein to har 30 second (ya 50,000 messages) par naya file banta hai.
+
+**MinIO kyun nahi:** MinIO ne Sept 2026 mein apni Docker images (Docker Hub aur quay.io) hata di, aur community edition sirf source code rah gayi. SeaweedFS open source (Apache-2.0) hai aur S3 API deta hai, to code mein koi farq nahi: writer sirf S3 se baat karta hai.
 
 Kuch data bhejne ke liye: `simulator/` (docs/SIMULATOR.md) ya website par load test.
 
@@ -47,11 +51,11 @@ Partition **ingestion time** (Kafka timestamp) par hai, event ke `occurred_at` p
 
 ## Padhna (check karne ke liye)
 
-MinIO console mein files dekho, ya Python mein (laptop par, `pip install pyarrow s3fs` ya `duckdb`):
+Web UI (localhost:8888) mein files dekho, ya Python mein (laptop par, `pip install pyarrow s3fs` ya `duckdb`):
 
 ```python
 import pyarrow.dataset as ds, pyarrow.fs as fs
-s3 = fs.S3FileSystem(endpoint_override="localhost:9000", scheme="http",
+s3 = fs.S3FileSystem(endpoint_override="localhost:8333", scheme="http",
                      access_key="bazaaro", secret_key="bazaaro-local-pass")
 t = ds.dataset("bazaaro-lake/bronze/topic=bazaaro.orders", filesystem=s3, format="parquet", partitioning="hive").to_table()
 print(t.num_rows); print(t.slice(0, 3).to_pylist())
@@ -61,11 +65,11 @@ print(t.num_rows); print(t.slice(0, 3).to_pylist())
 
 Code wahi rehta hai, sirf settings badalti hain (`lake/bronze_writer.py` environment variables):
 
-| Variable | MinIO (local) | AWS S3 |
+| Variable | SeaweedFS (local) | AWS S3 |
 |---|---|---|
-| `S3_ENDPOINT` | `http://minio:9000` | khali chhor do |
+| `S3_ENDPOINT` | `http://s3:8333` | khali chhor do |
 | `S3_BUCKET` | `bazaaro-lake` | tumhara bucket (naam poori duniya mein unique) |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | MinIO user | IAM user ki keys (sirf us bucket ki permission) |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `bazaaro` / `bazaaro-local-pass` | IAM user ki keys (sirf us bucket ki permission) |
 | `AWS_REGION` | - | jaise `ap-south-1` |
 
 AWS keys `.env` mein rakho, chat ya git mein kabhi nahi.
@@ -77,7 +81,7 @@ cd lake
 pip install -r requirements-dev.txt
 pytest
 ```
-(moto ek nakli S3 chalata hai: partitioning, raw values, idempotent rewrite, missing timestamp.)
+(moto ek nakli S3 chalata hai: partitioning, raw values, idempotent rewrite, missing timestamp, bucket ka intezaar aur galat keys.)
 
 ## Settings
 

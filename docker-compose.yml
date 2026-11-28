@@ -11,7 +11,7 @@
 # Streaming (Kafka) alag se on hota hai, normal `up` mein nahi chalta:
 #   docker compose --profile streaming up -d
 # Kafka (laptop se): localhost:29092   Kafka UI: http://localhost:8080
-# Data lake (Kafka -> MinIO Parquet): docker compose --profile streaming --profile lake up -d  (docs/LAKE.md)
+# Data lake (Kafka -> S3 Parquet): docker compose --profile streaming --profile lake up -d  (docs/LAKE.md)
 # Fake traffic: docker compose --profile streaming --profile simulator up -d  (docs/SIMULATOR.md)
 # Backend events bhejne ke liye server/.env mein EVENTS_ENABLED=true karo. Details: docs/EVENTS.md
 #
@@ -127,21 +127,22 @@ services:
       kafka:
         condition: service_healthy
 
-  # ── Lake profile: Kafka -> raw Parquet files in MinIO (S3 jaisa). Chalane ke liye streaming bhi chahiye ──
-  minio:
+  # ── Lake profile: Kafka -> raw Parquet files in an S3-compatible store. Chalane ke liye streaming bhi chahiye ──
+  # SeaweedFS (open source). MinIO ki Docker images Sept 2026 mein hata di gayi, isliye ye.
+  # Local keys: lake/seaweedfs-s3.json (sirf local development, asli S3 par ye nahi chalte)
+  s3:
     profiles: [lake]
-    image: minio/minio:latest
+    image: chrislusf/seaweedfs:latest
     restart: unless-stopped
-    command: server /data --console-address ":9001"
+    command: >
+      server -dir=/data -s3 -s3.port=8333
+      -s3.config=/etc/seaweedfs/s3.json -master.volumeSizeLimitMB=1024
     ports:
-      - "9000:9000"   # S3 API
-      - "9001:9001"   # web console: http://localhost:9001
-    environment:
-      # Sirf local development ke liye. Asli S3 par ye nahi chalta (real keys .env mein, git mein kabhi nahi)
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-bazaaro}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-bazaaro-local-pass}
+      - "8333:8333"   # S3 API
+      - "8888:8888"   # files ka web UI: http://localhost:8888/buckets/
     volumes:
-      - minio-data:/data
+      - s3-data:/data
+      - ./lake/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
 
   bronze-writer:
     profiles: [lake]
@@ -150,18 +151,18 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
-      minio:
+      s3:
         condition: service_started
     environment:
       KAFKA_BROKERS: kafka:9092
-      S3_ENDPOINT: http://minio:9000
+      S3_ENDPOINT: http://s3:8333
       S3_BUCKET: ${S3_BUCKET:-bazaaro-lake}
-      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-bazaaro}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-bazaaro-local-pass}
+      AWS_ACCESS_KEY_ID: bazaaro
+      AWS_SECRET_ACCESS_KEY: bazaaro-local-pass
       FLUSH_ROWS: ${FLUSH_ROWS:-50000}
       FLUSH_SECONDS: ${FLUSH_SECONDS:-30}
 
 volumes:
   mongo-data:
   kafka-data:
-  minio-data:
+  s3-data:

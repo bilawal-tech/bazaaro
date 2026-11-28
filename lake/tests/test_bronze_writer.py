@@ -96,3 +96,32 @@ def test_missing_timestamp_uses_now(s3):
     w.flush()
     rows = read(s3, keys(s3, "nots/")[0])
     assert rows[0]["kafka_timestamp"].year >= 2026
+
+
+def test_ensure_bucket_retries_until_store_is_ready():
+    from botocore.exceptions import ClientError
+    calls = {"n": 0}
+
+    class Flaky:
+        def head_bucket(self, Bucket):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise ClientError({"Error": {"Code": "503"}}, "HeadBucket")  # abhi ready nahi
+            raise ClientError({"Error": {"Code": "404"}}, "HeadBucket")      # ready, bucket nahi
+
+        def create_bucket(self, Bucket):
+            calls["created"] = Bucket
+
+    bw.ensure_bucket(Flaky(), "b", attempts=5, delay=0)
+    assert calls["n"] == 3 and calls["created"] == "b"
+
+
+def test_ensure_bucket_fails_fast_on_bad_keys():
+    from botocore.exceptions import ClientError
+
+    class Denied:
+        def head_bucket(self, Bucket):
+            raise ClientError({"Error": {"Code": "InvalidAccessKeyId"}}, "HeadBucket")
+
+    with pytest.raises(RuntimeError, match="keys galat"):
+        bw.ensure_bucket(Denied(), "b", attempts=5, delay=0)

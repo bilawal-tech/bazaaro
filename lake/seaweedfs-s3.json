@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "bazaaro",
+      "credentials": [{ "accessKey": "bazaaro", "secretKey": "bazaaro-local-pass" }],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}

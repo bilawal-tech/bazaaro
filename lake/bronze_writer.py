@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bronze writer: Kafka topics -> raw Parquet files in S3 (MinIO locally, real S3 in the cloud).
+"""Bronze writer: Kafka topics -> raw Parquet files in S3 (SeaweedFS locally, real S3 in the cloud).
 
 Bronze ka usool: data jaisa aaya waisa hi rakho. Koi parsing, cleaning ya filtering nahi.
 Toota hua JSON, duplicate, galat type, sab raw text mein mehfooz. Safai Silver layer mein hoti hai.
@@ -26,7 +26,7 @@ import boto3
 import pyarrow as pa
 import pyarrow.parquet as pq
 from botocore.config import Config
-from botocore.exceptions import ClientError, EndpointConnectionError
+from botocore.exceptions import BotoCoreError, ClientError, EndpointConnectionError
 
 log = logging.getLogger("bronze")
 
@@ -52,28 +52,33 @@ def make_s3(endpoint=None, key=None, secret=None, region="us-east-1"):
     )
 
 
-def ensure_bucket(s3, bucket, attempts=30, delay=2.0):
-    """MinIO der se uthta hai: bucket ban jane tak dobara koshish."""
+def ensure_bucket(s3, bucket, attempts=40, delay=2.0):
+    """S3 store der se uthta hai (MinIO/SeaweedFS): bucket ban jane tak dobara koshish."""
+    last = None
     for i in range(attempts):
         try:
-            s3.head_bucket(Bucket=bucket)
-            return
-        except ClientError as e:
-            code = e.response.get("Error", {}).get("Code", "")
-            if code in ("404", "NoSuchBucket", "NotFound"):
-                try:
-                    s3.create_bucket(Bucket=bucket)
-                    log.info("bucket %s bana diya", bucket)
-                    return
-                except ClientError as ce:
-                    if ce.response.get("Error", {}).get("Code") in ("BucketAlreadyOwnedByYou", "BucketAlreadyExists"):
-                        return
+            try:
+                s3.head_bucket(Bucket=bucket)
+                return
+            except ClientError as e:
+                code = str(e.response.get("Error", {}).get("Code", ""))
+                if code not in ("404", "NoSuchBucket", "NotFound"):
                     raise
-            raise
-        except EndpointConnectionError:
-            log.info("S3 abhi ready nahi (%d/%d), intezaar...", i + 1, attempts)
+            try:
+                s3.create_bucket(Bucket=bucket)
+                log.info("bucket %s bana diya", bucket)
+            except ClientError as ce:
+                if ce.response.get("Error", {}).get("Code") not in ("BucketAlreadyOwnedByYou", "BucketAlreadyExists"):
+                    raise
+            return
+        except (EndpointConnectionError, ConnectionError, ClientError, BotoCoreError) as e:
+            code = e.response.get("Error", {}).get("Code") if isinstance(e, ClientError) else None
+            if code in ("403", "AccessDenied", "InvalidAccessKeyId", "SignatureDoesNotMatch"):
+                raise RuntimeError(f"S3 keys galat hain ({code})") from e
+            last = e
+            log.info("S3 abhi ready nahi (%d/%d): %s", i + 1, attempts, type(e).__name__)
             time.sleep(delay)
-    raise RuntimeError("S3/MinIO tak pahunch nahi paya")
+    raise RuntimeError(f"S3 tak pahunch nahi paya: {last}")
 
 
 def _decode(b):
