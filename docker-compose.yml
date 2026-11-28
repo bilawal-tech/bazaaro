@@ -11,6 +11,7 @@
 # Streaming (Kafka) alag se on hota hai, normal `up` mein nahi chalta:
 #   docker compose --profile streaming up -d
 # Kafka (laptop se): localhost:29092   Kafka UI: http://localhost:8080
+# Data lake (Kafka -> MinIO Parquet): docker compose --profile streaming --profile lake up -d  (docs/LAKE.md)
 # Fake traffic: docker compose --profile streaming --profile simulator up -d  (docs/SIMULATOR.md)
 # Backend events bhejne ke liye server/.env mein EVENTS_ENABLED=true karo. Details: docs/EVENTS.md
 #
@@ -126,6 +127,41 @@ services:
       kafka:
         condition: service_healthy
 
+  # ── Lake profile: Kafka -> raw Parquet files in MinIO (S3 jaisa). Chalane ke liye streaming bhi chahiye ──
+  minio:
+    profiles: [lake]
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # web console: http://localhost:9001
+    environment:
+      # Sirf local development ke liye. Asli S3 par ye nahi chalta (real keys .env mein, git mein kabhi nahi)
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-bazaaro}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-bazaaro-local-pass}
+    volumes:
+      - minio-data:/data
+
+  bronze-writer:
+    profiles: [lake]
+    build: ./lake
+    restart: unless-stopped
+    depends_on:
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET:-bazaaro-lake}
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-bazaaro}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-bazaaro-local-pass}
+      FLUSH_ROWS: ${FLUSH_ROWS:-50000}
+      FLUSH_SECONDS: ${FLUSH_SECONDS:-30}
+
 volumes:
   mongo-data:
   kafka-data:
+  minio-data:
