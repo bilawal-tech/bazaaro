@@ -6,22 +6,34 @@ import {
   updateOrderStatus,
   selectOrders,
   selectOrderLoading,
+  selectTotalOrders,
+  selectTotalPages,
 } from '../../redux/slices/orderSlice';
 import Loader from '../../components/common/Loader';
+import Pagination from '../../components/common/Pagination';
 import { AdminPage, AdminHeader, Panel, DataTable, EmptyRow } from '../../components/admin/AdminUI';
 
 const statusOptions = ['processing', 'shipped', 'delivered', 'cancelled'];
 const label = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const PAGE_SIZE = 20;
 
 function AdminOrders() {
   const dispatch = useDispatch();
   const orders   = useSelector(selectOrders) || [];
   const loading  = useSelector(selectOrderLoading);
+  const total    = useSelector(selectTotalOrders) || 0;
+  const pages    = useSelector(selectTotalPages) || 1;
   const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
-    dispatch(getAllOrders({ limit: 50, status: statusFilter }));
-  }, [dispatch, statusFilter]);
+    dispatch(getAllOrders({ page, limit: PAGE_SIZE, status: statusFilter }));
+  }, [dispatch, statusFilter, page]);
+
+  const changePage = (p) => {
+    setPage(p);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
 
   const handleStatusChange = async (orderId, newStatus) => {
     const result = await dispatch(updateOrderStatus({ id: orderId, status: newStatus }));
@@ -29,7 +41,10 @@ function AdminOrders() {
     if (!updateOrderStatus.rejected.match(result)) toast.success('Status updated');
   };
 
-  if (loading) return <Loader />;
+  // Pehli baar hi poora Loader; page badalte waqt list wahin rehti hai (filter ka focus na toote)
+  if (loading && orders.length === 0) return <Loader />;
+  const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const to   = Math.min(page * PAGE_SIZE, total);
 
   return (
     <AdminPage>
@@ -39,7 +54,7 @@ function AdminOrders() {
         actions={
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
             aria-label="Filter by status"
             className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20"
           >
@@ -49,6 +64,11 @@ function AdminOrders() {
         }
       />
 
+      <p className="mb-3 text-sm text-slate-500">
+        {total > 0 ? `Showing ${from}-${to} of ${total.toLocaleString()} orders` : 'No orders'}
+      </p>
+
+      <div className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
       <Panel flush>
         <DataTable
           minWidth={0}
@@ -80,6 +100,9 @@ function AdminOrders() {
           )) : <EmptyRow cols={5} text="No orders match this filter." />}
         </DataTable>
       </Panel>
+      </div>
+
+      <Pagination page={page} totalPages={pages} onChange={changePage} />
     </AdminPage>
   );
 }

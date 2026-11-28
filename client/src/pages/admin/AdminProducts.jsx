@@ -8,10 +8,15 @@ import {
   deleteProduct,
   selectProducts,
   selectLoading,
+  selectTotalPages,
+  selectTotalProducts,
 } from '../../redux/slices/productSlice';
 import Loader from '../../components/common/Loader';
+import Pagination from '../../components/common/Pagination';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { AdminPage, AdminHeader, Panel, DataTable, EmptyRow } from '../../components/admin/AdminUI';
+
+const PAGE_SIZE = 20;
 
 // Base image, warna pehli variant image, warna placeholder
 function adminImage(product) {
@@ -24,11 +29,19 @@ function AdminProducts() {
   const navigate    = useNavigate();
   const products    = useSelector(selectProducts) || [];
   const loading     = useSelector(selectLoading);
+  const total       = useSelector(selectTotalProducts) || 0;
+  const pages       = useSelector(selectTotalPages) || 1;
+  const [page, setPage] = useState(1);
   const [toDelete, setToDelete] = useState(null); // product jise delete karna hai
 
   useEffect(() => {
-    dispatch(getAllProducts({ limit: 50 }));
-  }, [dispatch]);
+    dispatch(getAllProducts({ page, limit: PAGE_SIZE }));
+  }, [dispatch, page]);
+
+  const changePage = (p) => {
+    setPage(p);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
 
   // Create aur edit dono ek hi form page par hote hain (variants ke saath)
   const openCreatePage = () => navigate('/admin/products/create');
@@ -39,10 +52,17 @@ function AdminProducts() {
     setToDelete(null);
     const result = await dispatch(deleteProduct(product._id));
     // Error ka toast Toast.jsx dikha deta hai
-    if (!deleteProduct.rejected.match(result)) toast.success('Product deleted');
+    if (!deleteProduct.rejected.match(result)) {
+      toast.success('Product deleted');
+      // Page dobara bharo; agar ye aakhri item tha to pichle page par jao
+      if (products.length === 1 && page > 1) setPage(page - 1);
+      else dispatch(getAllProducts({ page, limit: PAGE_SIZE }));
+    }
   };
 
-  if (loading) return <Loader />;
+  if (loading && products.length === 0) return <Loader />;
+  const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const to   = Math.min(page * PAGE_SIZE, total);
 
   return (
     <AdminPage>
@@ -56,6 +76,11 @@ function AdminProducts() {
         }
       />
 
+      <p className="mb-3 text-sm text-slate-500">
+        {total > 0 ? `Showing ${from}-${to} of ${total.toLocaleString()} products` : 'No products'}
+      </p>
+
+      <div className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
       <Panel flush>
         <DataTable
           minWidth={0}
@@ -140,6 +165,9 @@ function AdminProducts() {
           }) : <EmptyRow cols={5} text="No products yet. Add your first product." />}
         </DataTable>
       </Panel>
+      </div>
+
+      <Pagination page={page} totalPages={pages} onChange={changePage} />
 
       <ConfirmDialog
         open={!!toDelete}
