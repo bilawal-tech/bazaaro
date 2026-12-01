@@ -2,7 +2,7 @@
 
 Kafka ke saare `bazaaro.*` topics raw Parquet files ki shakal mein S3 (locally SeaweedFS) mein jama hote hain.
 Ye "Bronze" layer hai: data **jaisa aaya waisa hi** rakha jata hai, koi parsing ya safai nahi. Toota hua JSON, duplicates, galat types, sab mehfooz.
-Safai Silver layer (Spark, Chat 6) mein hogi.
+Safai Silver layer (Spark, neeche) mein hoti hai.
 
 ```
 Kafka topics -> bronze-writer (Python) -> S3 bucket "bazaaro-lake" (SeaweedFS)
@@ -60,6 +60,45 @@ s3 = fs.S3FileSystem(endpoint_override="localhost:8333", scheme="http",
 t = ds.dataset("bazaaro-lake/bronze/topic=bazaaro.orders", filesystem=s3, format="parquet", partitioning="hive").to_table()
 print(t.num_rows); print(t.slice(0, 3).to_pylist())
 ```
+
+## Silver layer (Spark)
+
+`lake/silver/silver_job.py` bronze ko parh kar do cheezein likhta hai:
+
+| Raasta | Kya hai | Partition |
+|---|---|---|
+| `silver/events/` | saaf events, `event_id` unique | `topic`, `event_date` (`occurred_at`, UTC) |
+| `silver/quarantine/` | kharab messages: asli text (`value`), `reason` (pehli wajah), `reasons` (saari) | `topic` |
+
+```powershell
+docker compose --profile streaming --profile lake up -d
+docker compose --profile silver run --rm silver
+```
+Bucket `.env` ke `S3_BUCKET` se aata hai (default `bazaaro-lake-v2`). Har run poora silver dobara banata hai (overwrite).
+Do silver jobs ek saath mat chalao. Beech mein ruk jaye to dobara chalao; bronze kabhi nahi badalta.
+
+| `reason` | Kab |
+|---|---|
+| `bad_json` | JSON toota hua |
+| `invalid_envelope` | `event_id`, `occurred_at` ya `data` gayab/ghalat, anjaan `event_type` ya `schema_version` |
+| `missing_field` | us `event_type` ka lazmi field gayab |
+| `bad_type` | number wale field mein text ya null |
+| `negative_value` | quantity ya qeemat 0 se kam (`delta` aur `delay_minutes` negative ho sakte hain) |
+| `future_time` | `occurred_at`, Kafka ke waqt se 5 minute se zyada aage |
+| `null_user` | cart, order, payment ya delivery status mein `user_id` null |
+
+`city` column saaf kiya hua hai (`" kARACHI "` -> `Karachi`); `data` ke andar asli text hi rehta hai, to Gold mein `city` column use karo.
+
+**Hisab:** `bronze = offset duplicates + quarantine + event duplicates + silver`. Silver mein `event_id` unique na ho to job likhne se pehle fail hoti hai.
+
+**Answer key se jaanch:**
+```powershell
+docker compose --profile silver run --rm silver /work/silver/score.py --truth /truth/truth_v2.jsonl
+```
+`no_effect`: simulator ne event chuna magar badalne wali field thi hi nahi (jaise click mein `quantity`). `allowed`: `null_user`
+aise event mein jahan null theek hai (rules wahan asli null aur daale gaye null mein farq nahi kar sakte).
+
+Tests (`lake/tests/test_silver_job.py`) ke liye `pyspark` aur Java chahiye; na hon to skip ho jate hain.
 
 ## Asli AWS S3 par jana
 
