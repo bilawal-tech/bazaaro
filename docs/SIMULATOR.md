@@ -83,7 +83,7 @@ docker compose --profile streaming run --rm simulator backfill --days 14 --broke
 | `--dirty` | 0.02 | kharab events ka hissa (0 = saaf) |
 | `--ping-seconds` | 60 | rider location ka gap (kam = zyada events) |
 | `--speed` | 1 | live: 60 = 1 sec mein 1 minute |
-| `--seed` | 42 | same seed = same data |
+| `--seed` | 42 | products, users, riders isi se bante hain. Events aur order IDs seed + run ke shuruati waqt se: alag periods ki IDs alag, same seed + same waqt + same settings = same events (`future_time` wali kharab dates chhor kar) |
 
 Note: products/users fake hain (apne ids), Mongo ke asli products se nahi jude. Analytics event ke andar ke naam/price se hoti hai.
 Backfill ke aakhir mein jo orders abhi delivery mein hain, unke baqi events nahi bheje jate (jaise asli system mein).

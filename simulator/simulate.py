@@ -109,6 +109,13 @@ class Sim:
                 self.riders[c].append({"id": "R%03d" % n, "exp": round(r.uniform(0.5, 6), 1), "bike": r.random() < 0.8,
                                        "free_at": datetime.min.replace(tzinfo=timezone.utc)})
 
+    # ── Har period ka apna random silsila ──
+    def reseed(self, start):
+        """Duniya (products, users, riders) sirf --seed se banti hai, taake har run mein wahi rahe.
+        Events aur orders ke silsile mein run ka shuruati waqt bhi shamil hai, warna alag periods
+        mein wahi event_id aur order_id dobara ban jate hain."""
+        self.rng = random.Random(f"{self.a.seed}:{start.isoformat()}")
+
     def rain(self, city, ts):
         k = (city, (ts + PKT).date())
         if k not in self.weather:
@@ -337,6 +344,7 @@ class Sim:
 
     # ── Main loop ────────────────────────────
     def run(self, start, end, live):
+        self.reseed(start)
         a, r = self.a, self.rng
         t = start
         step = timedelta(minutes=1)
@@ -408,7 +416,7 @@ def main():
     ap.add_argument("--ping-seconds", type=int, default=60, help="rider location kitne second baad")
     ap.add_argument("--dirty", type=float, default=0.02, help="kharab events ka hissa (0 = bilkul saaf)")
     ap.add_argument("--speed", type=float, default=1, help="live: 1 = real time, 60 = 1 sec mein 1 minute")
-    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--seed", type=int, default=42, help="products/users isi se bante hain; events mein shuruati waqt bhi shamil hota hai")
     ap.add_argument("--brokers", default="localhost:29092")
     ap.add_argument("--out", help="Kafka ki jagah is file mein likho (topic<TAB>key<TAB>json)")
     ap.add_argument("--truth-log", help="kaunsa event kyun kharab kiya gaya (data quality test ka answer key)")
