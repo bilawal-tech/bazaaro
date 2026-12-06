@@ -13,6 +13,7 @@
 # Kafka (laptop se): localhost:29092   Kafka UI: http://localhost:8080
 # Data lake (Kafka -> S3 Parquet): docker compose --profile streaming --profile lake up -d  (docs/LAKE.md)
 # Fake traffic: docker compose --profile streaming --profile simulator up -d  (docs/SIMULATOR.md)
+# Warehouse (Postgres + gold job): docker compose --profile gold run --rm gold  (docs/GOLD.md)
 # Backend events bhejne ke liye server/.env mein EVENTS_ENABLED=true karo. Details: docs/EVENTS.md
 #
 # server/.env mein tumhari keys (JWT_SECRET, Stripe, SMTP, Google) hi use hoti hain.
@@ -189,9 +190,62 @@ services:
       - ./simulator:/truth:ro
       - spark-ivy:/ivy
 
+  # ── Gold profile: Postgres warehouse + Spark job jo silver se 4 business tables banata hai (docs/GOLD.md) ──
+  # POSTGRES_PASSWORD root ki .env file mein likho (git mein nahi jati). Sirf laptop se jud sakta hai: localhost:5433
+  postgres:
+    profiles: [gold]
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bazaaro
+      POSTGRES_DB: warehouse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bazaaro -d warehouse"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  gold:
+    profiles: [gold]
+    image: spark:4.0.5-python3
+    user: root   # sirf local: jars wale volume mein likhne ke liye
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint:
+      - /opt/spark/bin/spark-submit
+      - --master=local[4]
+      - --driver-memory=3g
+      - --packages=org.apache.hadoop:hadoop-aws:3.4.1,org.postgresql:postgresql:42.7.4
+      - --conf=spark.jars.ivy=/ivy
+      - --conf=spark.hadoop.fs.s3a.endpoint=http://s3:8333
+      - --conf=spark.hadoop.fs.s3a.endpoint.region=us-east-1
+      - --conf=spark.hadoop.fs.s3a.path.style.access=true
+      - --conf=spark.hadoop.fs.s3a.connection.ssl.enabled=false
+    command: [/work/gold/gold_job.py]
+    environment:
+      S3_BUCKET: ${S3_BUCKET:-bazaaro-lake-v2}
+      AWS_ACCESS_KEY_ID: bazaaro
+      AWS_SECRET_ACCESS_KEY: bazaaro-local-pass
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: bazaaro
+      POSTGRES_DB: warehouse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./lake:/work:ro
+      - spark-ivy:/ivy
+
 volumes:
   mongo-data:
   kafka-data:
   s3-data:
+  pg-data:
   spark-ivy:
     name: bazaaro-spark-ivy

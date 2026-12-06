@@ -98,6 +98,8 @@ docker compose --profile silver run --rm silver /work/silver/score.py --truth /t
 `no_effect`: simulator ne event chuna magar badalne wali field thi hi nahi (jaise click mein `quantity`). `allowed`: `null_user`
 aise event mein jahan null theek hai (rules wahan asli null aur daale gaye null mein farq nahi kar sakte).
 
+Silver ke baad Gold (Postgres): `docs/GOLD.md`.
+
 Tests (`lake/tests/test_silver_job.py`) ke liye `pyspark` aur Java chahiye; na hon to skip ho jate hain.
 
 ## Asli AWS S3 par jana
