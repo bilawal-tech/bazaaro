@@ -73,3 +73,5 @@ Report mein ek `INFO` line bhi aati hai: kitne orders ka sirf status mila magar 
 - Do gold jobs ek saath mat chalao.
 
 Tests: `lake/tests/test_gold_job.py` (pyspark + Java chahiye; Postgres nahi).
+
+Airflow se roz chalane ke liye: `docs/AIRFLOW.md`.

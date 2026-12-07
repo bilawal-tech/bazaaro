@@ -14,6 +14,7 @@
 # Data lake (Kafka -> S3 Parquet): docker compose --profile streaming --profile lake up -d  (docs/LAKE.md)
 # Fake traffic: docker compose --profile streaming --profile simulator up -d  (docs/SIMULATOR.md)
 # Warehouse (Postgres + gold job): docker compose --profile gold run --rm gold  (docs/GOLD.md)
+# Airflow (silver -> gold schedule): docker compose --profile airflow up -d --build airflow  (docs/AIRFLOW.md)
 # Backend events bhejne ke liye server/.env mein EVENTS_ENABLED=true karo. Details: docs/EVENTS.md
 #
 # server/.env mein tumhari keys (JWT_SECRET, Stripe, SMTP, Google) hi use hoti hain.
@@ -193,7 +194,7 @@ services:
   # ── Gold profile: Postgres warehouse + Spark job jo silver se 4 business tables banata hai (docs/GOLD.md) ──
   # POSTGRES_PASSWORD root ki .env file mein likho (git mein nahi jati). Sirf laptop se jud sakta hai: localhost:5433
   postgres:
-    profiles: [gold]
+    profiles: [gold, airflow]
     image: postgres:16
     restart: unless-stopped
     environment:
@@ -242,10 +243,58 @@ services:
       - ./lake:/work:ro
       - spark-ivy:/ivy
 
+  # ── Airflow: silver aur gold ko tarteeb se aur schedule par chalata hai (docs/AIRFLOW.md) ──
+  # UI: http://localhost:8081 (sirf laptop se; 8080 Kafka UI ka hai), user admin, password root .env ke AIRFLOW_ADMIN_PASSWORD se.
+  # Lake (s3) pehle se chalu hona chahiye: docker compose --profile streaming --profile lake up -d
+  airflow:
+    profiles: [airflow]
+    build: ./airflow
+    image: bazaaro-airflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-}
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: admin:admin
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/data/passwords.json
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/data/airflow.db
+      AIRFLOW__LOGGING__BASE_LOG_FOLDER: /opt/airflow/data/logs
+      AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "30"
+      S3_BUCKET: ${S3_BUCKET:-bazaaro-lake-v2}
+      AWS_ACCESS_KEY_ID: bazaaro
+      AWS_SECRET_ACCESS_KEY: bazaaro-local-pass
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: bazaaro
+      POSTGRES_DB: warehouse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    command:
+      - bash
+      - -c
+      - |
+        if [ -z "$$AIRFLOW_ADMIN_PASSWORD" ]; then echo "AIRFLOW_ADMIN_PASSWORD .env mein set karo (docs/AIRFLOW.md)"; exit 1; fi
+        python -c "import json, os; open('/opt/airflow/data/passwords.json', 'w').write(json.dumps({'admin': os.environ['AIRFLOW_ADMIN_PASSWORD']}))"
+        exec airflow standalone
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/v2/monitor/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - ./lake:/opt/airflow/lake:ro
+      - airflow-data:/opt/airflow/data
+      - airflow-ivy:/opt/airflow/ivy
+
 volumes:
   mongo-data:
   kafka-data:
   s3-data:
   pg-data:
+  airflow-data:
+  airflow-ivy:
   spark-ivy:
     name: bazaaro-spark-ivy
