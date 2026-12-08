@@ -75,3 +75,4 @@ Report mein ek `INFO` line bhi aati hai: kitne orders ka sirf status mila magar 
 Tests: `lake/tests/test_gold_job.py` (pyspark + Java chahiye; Postgres nahi).
 
 Airflow se roz chalane ke liye: `docs/AIRFLOW.md`.
+Dashboards (Metabase): `docs/METABASE.md`.

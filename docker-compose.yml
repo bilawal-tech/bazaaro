@@ -15,6 +15,7 @@
 # Fake traffic: docker compose --profile streaming --profile simulator up -d  (docs/SIMULATOR.md)
 # Warehouse (Postgres + gold job): docker compose --profile gold run --rm gold  (docs/GOLD.md)
 # Airflow (silver -> gold schedule): docker compose --profile airflow up -d --build airflow  (docs/AIRFLOW.md)
+# Dashboards (Metabase): docker compose --profile dashboard up -d metabase  (docs/METABASE.md)
 # Backend events bhejne ke liye server/.env mein EVENTS_ENABLED=true karo. Details: docs/EVENTS.md
 #
 # server/.env mein tumhari keys (JWT_SECRET, Stripe, SMTP, Google) hi use hoti hain.
@@ -194,7 +195,7 @@ services:
   # ── Gold profile: Postgres warehouse + Spark job jo silver se 4 business tables banata hai (docs/GOLD.md) ──
   # POSTGRES_PASSWORD root ki .env file mein likho (git mein nahi jati). Sirf laptop se jud sakta hai: localhost:5433
   postgres:
-    profiles: [gold, airflow]
+    profiles: [gold, airflow, dashboard]
     image: postgres:16
     restart: unless-stopped
     environment:
@@ -288,6 +289,32 @@ services:
       - ./lake:/opt/airflow/lake:ro
       - airflow-data:/opt/airflow/data
       - airflow-ivy:/opt/airflow/ivy
+
+  # ── Metabase: Gold ke tables par dashboards (docs/METABASE.md) ──
+  # UI: http://localhost:3000 (sirf laptop se). Pehle docs/METABASE.md ka "Pehli baar setup" (read-only user + metabase database).
+  # Metabase apna data Postgres ke `metabase` database mein rakhta hai (bazaaro user se).
+  metabase:
+    profiles: [dashboard]
+    image: metabase/metabase:v0.65.8
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: postgres
+      MB_DB_PORT: "5432"
+      MB_DB_DBNAME: metabase
+      MB_DB_USER: bazaaro
+      MB_DB_PASS: ${POSTGRES_PASSWORD:-}
+      JAVA_OPTS: -Xmx1500m
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail -I http://localhost:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 90s
 
 volumes:
   mongo-data:
