@@ -1,6 +1,8 @@
 # Bazaaro
 
-A full-stack online store for everyday products, built with the **MERN stack** (MongoDB, Express, React, Node.js). Bazaaro has a **multi-variant inventory system**: every product can have several colors, and every color several sizes, with its own price, stock and photos per size and color. Customers browse, order and pay cash on delivery. Admins manage products, orders and users from a separate dashboard.
+A full-stack online store for everyday products, built with the **MERN stack** (MongoDB, Express, React, Node.js). Bazaaro has a **multi-variant inventory system**: every product can have several colors, and every color several sizes, with its own price, stock and photos per size and color. Customers browse, order and pay by card (Stripe, test mode) or cash on delivery. Admins manage products, orders and users from a separate dashboard.
+
+On top of the store sits a **data engineering pipeline**: Kafka events, a Bronze, Silver and Gold lakehouse with Spark, Postgres, Airflow and Metabase dashboards. See [Data engineering pipeline](#data-engineering-pipeline).
 
 ![Stack](https://img.shields.io/badge/stack-MERN-2D6A4F) ![Node](https://img.shields.io/badge/node-22-1B4332) ![License](https://img.shields.io/badge/license-ISC-lightgrey)
 
@@ -11,6 +13,7 @@ A full-stack online store for everyday products, built with the **MERN stack** (
 - [Features](#features)
 - [Tech stack](#tech-stack)
 - [Architecture](#architecture)
+- [Data engineering pipeline](#data-engineering-pipeline)
 - [How an order flows](#how-an-order-flows)
 - [Stock safety](#stock-safety)
 - [Data model](#data-model)
@@ -30,7 +33,7 @@ A full-stack online store for everyday products, built with the **MERN stack** (
 - Shop page with search, category, price filters and sorting (latest, price, rating). Filters are kept in the URL
 - Product page with color and size selection. Price, stock and photos change with the chosen variant
 - Cart that saves automatically, with quantity changes and a free-delivery hint
-- Checkout with delivery address. Cash on delivery is available now
+- Checkout with delivery address. Pay by card (Stripe, test mode) or cash on delivery
 - Order history, order details and order cancellation (while the order is still being processed)
 - Login, register and profile pages
 - Fully responsive (phone, tablet, desktop)
@@ -55,6 +58,7 @@ A full-stack online store for everyday products, built with the **MERN stack** (
 | Frontend | React 19, Vite, Redux Toolkit, React Router, Tailwind CSS, react-hook-form, react-hot-toast |
 | Backend | Node.js, Express 4, Mongoose, JWT, bcryptjs, Multer |
 | Database | MongoDB |
+| Data pipeline | Kafka, Spark 4 (PySpark), Parquet on S3 (SeaweedFS), Postgres 16, Airflow 3, Metabase, Docker Compose |
 | Security | helmet, express-rate-limit, CORS allow-list |
 
 ---
@@ -86,6 +90,91 @@ flowchart LR
     Ctrl -- "multer saves images" --> Files
     UI -- "loads images" --> Files
 ```
+
+---
+
+## Data engineering pipeline
+
+Besides the store, this repo contains a complete data pipeline that turns store events into dashboards. The store sends an event to Kafka for every important action (page view, cart change, order, payment, delivery). A traffic simulator adds 90 days of realistic history, including deliberate dirty data, so the pipeline has something real to clean. **The numbers below come from simulated traffic, not from real customers.**
+
+```mermaid
+flowchart LR
+    API[Express API] -- events --> K[(Kafka)]
+    SIM[Simulator<br/>customers + riders] -- events --> K
+    K --> BW[bronze-writer<br/>Python]
+    BW --> B[(Bronze<br/>raw Parquet on S3)]
+    B --> S[Spark Silver job<br/>parse, validate, dedupe]
+    S --> SV[(Silver<br/>clean events)]
+    S --> Q[(Quarantine<br/>rejected events + reason)]
+    SV --> G[Spark Gold job<br/>checks, then publish]
+    G --> PG[(Postgres<br/>gold tables)]
+    PG --> MB[Metabase<br/>3 dashboards]
+    AF{{Airflow<br/>daily 02:00 PKT}} -. runs .-> S
+    AF -. runs .-> G
+```
+
+| Layer | What it holds | Tool |
+| --- | --- | --- |
+| Source | Store events and simulated customer and rider events | Kafka (`bazaaro.*` topics) |
+| Bronze | Raw messages exactly as they arrived, nothing fixed | Python writer, Parquet on S3 (SeaweedFS) |
+| Silver | Parsed, validated, deduplicated events. Bad rows go to a quarantine table with the reason | Spark 4 |
+| Gold | Business tables: daily sales, top products, cart abandonment, delivery delay | Spark to Postgres 16 |
+| Orchestration | Silver then Gold, every day at 02:00 (Asia/Karachi) | Airflow 3 |
+| Dashboards | Sales, Cart abandonment, Delivery, on a read-only database user | Metabase |
+
+### How it was checked
+
+- **Bronze:** reconciled against Kafka, so every message is accounted for. The clean 90-day backfill holds 2,475,056 messages.
+- **Silver:** the simulator writes an answer key of every event it broke on purpose. Scoring Silver against it gave **0 missed and 0 false positives**. Every Bronze row is either offset duplicate, quarantined, event duplicate or Silver, and the job fails if these do not add up.
+- **Gold:** quality checks run before anything is published. Tables are built in a staging schema, row counts are verified, then swapped in one transaction, so dashboards never see a half-built table.
+- **Dashboards:** every SQL query was run against the real Gold tables. Metabase connects with a read-only user that can only `SELECT` from the `gold` schema.
+
+### Dashboards
+
+**Sales**
+
+![Daily orders and revenue](docs/images/sales-daily.png)
+![Orders by city](docs/images/sales-orders-by-city.png)
+![Payment method and order status](docs/images/sales-payment-status.png)
+![Top 10 products](docs/images/sales-top-products.png)
+
+**Cart abandonment**
+
+![Cart abandonment dashboard](docs/images/cart-abandonment.png)
+
+**Delivery**
+
+![Delivery dashboard](docs/images/delivery.png)
+
+### Run the pipeline
+
+Everything runs in Docker with Compose profiles. Create a `.env` in the repo root with `POSTGRES_PASSWORD`, `AIRFLOW_ADMIN_PASSWORD` and `METABASE_RO_PASSWORD` (random values, never committed).
+
+```bash
+docker compose --profile streaming --profile lake up -d --build   # Kafka + Bronze writer
+# send events: simulator (docs/SIMULATOR.md) or the website with EVENTS_ENABLED=true
+docker compose --profile silver run --rm silver                   # Bronze -> Silver
+docker compose --profile gold run --rm gold                       # Silver -> Postgres Gold
+docker compose --profile airflow up -d --build airflow            # daily schedule (http://localhost:8081)
+docker compose --profile dashboard up -d metabase                 # dashboards (http://localhost:3000)
+```
+
+| Doc | What it covers |
+| --- | --- |
+| [docs/EVENTS.md](docs/EVENTS.md) | Event envelope, topics and event types |
+| [docs/SIMULATOR.md](docs/SIMULATOR.md) | Traffic simulator and the dirty data it injects |
+| [docs/LAKE.md](docs/LAKE.md) | Bronze and Silver, quarantine rules, scoring |
+| [docs/GOLD.md](docs/GOLD.md) | Gold tables, checks and the publish pattern |
+| [docs/AIRFLOW.md](docs/AIRFLOW.md) | The daily DAG |
+| [docs/METABASE.md](docs/METABASE.md) | Dashboard setup and all SQL queries |
+
+### Limitations
+
+- The data is simulated. Rules in Silver catch the kinds of dirt the simulator creates, not every possible problem. Order item details are checked in Gold, not in Silver.
+- The simulator has no product priced at Rs. 1,000 or less, so the free-delivery effect on cart abandonment is not visible yet.
+- Airflow runs on a laptop with SQLite and a full refresh each run. It is a learning setup, not production.
+- Metabase dashboards are stored in Metabase's own database, not in Git. The screenshots above are the record.
+- Demand forecasting, cart abandonment and delivery delay models are the next step (see the roadmap).
 
 ---
 
@@ -206,6 +295,12 @@ bazaaro/
     ├── scripts/                # one-time maintenance scripts
     ├── utils/                  # variant stock logic, query helpers
     └── server.js               # app entry point
+├── simulator/                  # traffic simulator (website load and Kafka history)
+├── lake/                       # bronze writer, Spark silver and gold jobs, tests
+├── airflow/                    # Dockerfile, daily DAG, tests
+├── warehouse/                  # SQL for the read-only Metabase user
+├── docs/                       # events, lake, gold, airflow, metabase, screenshots
+└── docker-compose.yml          # all services, started with profiles
 ```
 
 ---
@@ -340,10 +435,10 @@ Product list query options: `page`, `limit`, `search`, `category`, `minprice`, `
 
 ## Roadmap
 
-- Online payments (Stripe, test mode first). The order model already has payment fields, and checkout shows other methods as "Coming soon"
-- Delivery riders with live order tracking
-- Analytics and reporting on orders, stock and delivery
-- Deployment with CI/CD
+- Fix the simulator prices (some products at Rs. 1,000 or less), then regenerate the data
+- Machine learning on the Gold data: demand forecast, cart abandonment and delivery delay
+- Delivery riders in the real store (today they exist only in the simulator)
+- CI/CD and deployment
 
 ---
 
