@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node cluster.js",
     "dev": "nodemon server.js",
-    "debug": "nodemon server.js"
+    "debug": "nodemon server.js",
+    "test": "node --test \"test/**/*.test.js\""
   },
   "keywords": [],
   "author": "",

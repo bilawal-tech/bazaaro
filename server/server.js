@@ -122,6 +122,9 @@ app.use('/api/cart', CartRoutes);
 const OrderRoutes = require('./routes/orderRoutes');
 app.use('/api/orders', OrderRoutes);
 
+// Riders: admin banata aur sambhalta hai (rider ke apne routes agle patch mein)
+app.use('/api/riders', require('./routes/riderRoutes'));
+
 const PaymentRoutes = require('./routes/paymentRoutes');
 app.use('/api/payments', PaymentRoutes);
 

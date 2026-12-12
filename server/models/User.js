@@ -40,8 +40,14 @@ const UserSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['customer', 'admin'],
+      enum: ['customer', 'admin', 'rider'],
       default: 'customer',
+    },
+    // Sirf role 'rider' ke liye. isActive ka default nahi: khali ka matlab active
+    // (taake har customer ke document mein bekar rider field na bane).
+    rider: {
+      city:     { type: String, trim: true },
+      isActive: { type: Boolean },
     },
     // Google users ke paas phone nahi hota; profile ya checkout par baad mein dete hain
     phone: {

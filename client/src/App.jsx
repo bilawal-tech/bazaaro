@@ -32,6 +32,8 @@ import AdminProducts from "./pages/admin/AdminProducts";
 import CreateProductPage from "./pages/admin/createProductPage"; 
 import AdminOrders from "./pages/admin/AdminOrders";
 import AdminUsers from "./pages/admin/AdminUsers";
+import AdminRiders from "./pages/admin/AdminRiders";
+import RiderHome from "./pages/rider/RiderHome";
 import NotFoundPage from "./pages/NotFoundPage";
 
 function App() {
@@ -97,6 +99,12 @@ function App() {
               <Route path="/admin/products/:id/edit" element={<CreateProductPage />} />
               <Route path="/admin/orders" element={<AdminOrders />} />
               <Route path="/admin/users" element={<AdminUsers />} /> 
+              <Route path="/admin/riders" element={<AdminRiders />} />
+            </Route>
+
+            {/* ── Rider Routes ────────────── */}
+            <Route element={<ProtectedRoute roles={["rider"]} />}>
+              <Route path="/rider" element={<RiderHome />} />
             </Route>
             {/* admin only */}
 

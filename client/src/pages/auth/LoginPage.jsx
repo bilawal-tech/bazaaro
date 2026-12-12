@@ -27,7 +27,7 @@ function LoginPage() {
 
   // ── Already logged in → redirect ──────────
   useEffect(() => {
-    if (user) navigate('/');
+    if (user) navigate(user.user?.role === 'rider' ? '/rider' : '/');
   }, [user, navigate]);
 
   // ── Submit Handler ─────────────────────────

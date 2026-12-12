@@ -3,7 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { useState, useEffect } from 'react';
 import {
   FiShoppingCart, FiMenu, FiX, FiSearch, FiChevronDown,
-  FiShield, FiUser, FiPackage, FiLogOut,
+  FiShield, FiUser, FiPackage, FiLogOut, FiTruck,
 } from 'react-icons/fi';
 import { selectUser, logout } from '../../redux/slices/authSlice';
 import { selectTotalQuantity, getCart } from '../../redux/slices/cartSlice';
@@ -19,6 +19,7 @@ const adminLinks = [
   { label: 'Products',  to: '/admin/products' },
   { label: 'Orders',    to: '/admin/orders' },
   { label: 'Users',     to: '/admin/users' },
+  { label: 'Riders',    to: '/admin/riders' },
 ];
 
 function SearchForm({ value, onChange, onSubmit, placeholder, className = '' }) {
@@ -84,6 +85,7 @@ function Navbar() {
 
   // Auth state flat bhi ho sakti hai aur nested bhi
   const isAdmin  = user?.role === 'admin' || user?.user?.role === 'admin';
+  const isRider  = user?.role === 'rider'  || user?.user?.role === 'rider';
   const userName = user?.user?.name || user?.name || '';
   const initial  = (userName[0] || 'U').toUpperCase();
 
@@ -265,6 +267,29 @@ function Navbar() {
                   </Link>
                 );
               })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Rider bar: rider ko apna page ek click par */}
+      {isRider && (
+        <div className="border-t border-line bg-surface">
+          <div className="container-page">
+            <div className="flex h-10 items-center gap-6 text-sm">
+              <span className="flex items-center gap-1.5 font-medium text-ink-faint">
+                <FiTruck size={14} /> Rider
+              </span>
+              <Link
+                to="/rider"
+                className={`flex h-full items-center border-b-2 font-medium transition ${
+                  location.pathname.startsWith('/rider')
+                    ? 'border-brand-700 text-brand-800'
+                    : 'border-transparent text-ink-soft hover:text-ink'
+                }`}
+              >
+                My deliveries
+              </Link>
             </div>
           </div>
         </div>

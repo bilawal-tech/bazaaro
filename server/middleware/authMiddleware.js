@@ -7,6 +7,10 @@ const CACHE_MS = (process.env.AUTH_CACHE_SECONDS === undefined ? 30 : Number(pro
 const userCache = new Map();
 const clearAuthCache = (id) => (id ? userCache.delete(String(id)) : userCache.clear());
 
+// Rider ka isActive khali ho to active maana jata hai
+const isDisabledRider = (user) =>
+    Boolean(user && user.role === 'rider' && user.rider && user.rider.isActive === false);
+
 const secuirityGard = async (req, res, next) => {
     try {
 
@@ -41,6 +45,14 @@ const secuirityGard = async (req, res, next) => {
             return res.status(401).json({
                 success: false,
                 message: 'Not authorized — user not found'
+            });
+        }
+
+        // Admin ne jis rider ko band kiya, uska purana token bhi kaam na kare
+        if (isDisabledRider(user)) {
+            return res.status(403).json({
+                success: false,
+                message: 'This rider account is disabled'
             });
         }
 
@@ -83,8 +95,20 @@ const forAdmin = (req, res, next) =>{
         });
     }           
 }
+const forRider = (req, res, next) => {
+    if (req.user && req.user.role === 'rider') {
+        return next();
+    }
+    return res.status(403).json({
+        success: false,
+        message: 'Access denied — riders only'
+    });
+}
+
 module.exports = {
     protect: secuirityGard,
     adminOnly: forAdmin,
+    riderOnly: forRider,
+    isDisabledRider,
     clearAuthCache,
 }

@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const { OAuth2Client } = require('google-auth-library');
 const { parsePagination } = require('../utils/query');
 const { sendMail } = require('../utils/mailer');
-const { clearAuthCache } = require('../middleware/authMiddleware');
+const { clearAuthCache, isDisabledRider } = require('../middleware/authMiddleware');
 
 const googleClient = new OAuth2Client();
 
@@ -22,7 +22,11 @@ const userPayload = (user) => ({
   phone:   user.phone,
   avatar:  user.avatar,
   hasPassword: Boolean(user.password),
+  // Sirf rider ke liye: uska shehar (rider page par dikhane ke liye)
+  ...(user.role === 'rider' ? { rider: { city: user.rider?.city } } : {}),
 });
+
+const DISABLED_RIDER_MESSAGE = 'This rider account is disabled. Please contact the admin.';
 
 // Reset link ka base URL: CLIENT_URL ka pehla origin
 const clientBaseUrl = () =>
@@ -120,6 +124,9 @@ async function login(req, res) {
     }
 
     if (user && (await user.matchPassword(password))) {
+      if (isDisabledRider(user)) {
+        return res.status(403).json({ success: false, message: DISABLED_RIDER_MESSAGE });
+      }
       return res.status(200).json({
         success: true,
         token: generateToken(user._id),
@@ -183,6 +190,10 @@ async function googleLogin(req, res) {
           googleId: payload.sub,
         });
       }
+    }
+
+    if (isDisabledRider(user)) {
+      return res.status(403).json({ success: false, message: DISABLED_RIDER_MESSAGE });
     }
 
     return res.status(200).json({

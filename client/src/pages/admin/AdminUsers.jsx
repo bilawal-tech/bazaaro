@@ -66,7 +66,7 @@ function AdminUsers() {
                 <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${
                   user.role === 'admin' ? 'bg-brand-100 text-brand-800' : 'bg-slate-100 text-slate-600'
                 }`}>
-                  {user.role === 'admin' ? 'Admin' : 'Customer'}
+                  {user.role === 'admin' ? 'Admin' : user.role === 'rider' ? 'Rider' : 'Customer'}
                 </span>
               </td>
               <td className="hidden px-4 py-3 text-slate-600 sm:table-cell">{user.phone || '—'}</td>
