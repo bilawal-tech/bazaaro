@@ -247,6 +247,7 @@ async function getAllOrders(req, res) {
     const total  = await Order.countDocuments(queryObj);
     const orders = await Order.find(queryObj)
       .populate('user', 'name email')
+      .populate('delivery.rider', 'name phone')
       .sort('-createdAt')
       .skip(skip)
       .limit(limit);

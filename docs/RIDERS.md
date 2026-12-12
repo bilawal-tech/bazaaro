@@ -1,6 +1,6 @@
 # Riders
 
-Delivery riders ka feature, kai chhote hisson mein ban raha hai. Is waqt tak: **rider account** (hissa 1).
+Delivery riders ka feature, kai chhote hisson mein ban raha hai. Is waqt tak: **rider account** (hissa 1) aur **delivery status aur rider ka API** (hissa 2).
 
 ## Rider account (hissa 1)
 - `User.role` mein `rider` hai, saath mein `rider.city` aur `rider.isActive` (khali = active).
@@ -16,6 +16,40 @@ Delivery riders ka feature, kai chhote hisson mein ban raha hai. Is waqt tak: **
 | `POST /api/riders` | Naya rider: `name, email, phone, city, password` |
 | `PUT /api/riders/:id` | `name, phone, city, isActive, password` mein se jo bhejo (email nahi badalta) |
 
+## Delivery status (hissa 2)
+Order mein `delivery` hissa hai: `rider`, `status` aur har qadam ka waqt. Purane orders mein ye nahi hota, khali ka matlab `unassigned`. Customer ko dikhne wala `orderStatus` saath sync rehta hai.
+
+| delivery.status | Kaun badalta hai | orderStatus |
+|---|---|---|
+| unassigned | shuru mein | processing |
+| assigned | rider accept kare ya admin assign kare | processing |
+| picked_up | rider (pehle accept zaroori) | shipped |
+| out_for_delivery | rider | shipped |
+| delivered | rider | delivered (COD ka payment Completed) |
+| failed | rider (wajah zaroori) | shipped, admin dobara assign karta hai |
+
+- **Available:** rider ko apne shehar ke wo orders dikhte hain jo `processing` hon, kisi ko diye na hon, aur COD ho ya card ka paisa mil chuka ho. Phone, naam aur street nahi dikhte, jab tak rider accept na kare.
+- **Accept** atomic hai: do rider ek order nahi le sakte, doosre ko 409 milta hai.
+- Admin ne order diya ho to rider ko bhi accept karna parta hai, warna pickup nahi hota. Rider pickup se pehle order wapas (`release`) bhi kar sakta hai.
+- Har qadam "guarded" hai: sirf apne order par, aur sirf sahi status se agla qadam. Galat ho to 403 ya 409 aur wajah.
+- Wada: `DELIVERY_PROMISE_MINUTES` (default 45). `actual_minutes` pickup se delivered tak.
+
+## API
+Rider ke routes (sirf `rider` role), base `/api/rider/orders`:
+
+| Route | Kaam |
+|---|---|
+| `GET /?tab=available\|mine\|done` | Apni list (`page`, `limit`) |
+| `PUT /:id/accept` | Available se uthao ya admin ka diya hua maan lo |
+| `PUT /:id/release` | Pickup se pehle wapas |
+| `PUT /:id/pickup`, `/out`, `/deliver` | Agla qadam |
+| `PUT /:id/fail` | Body `{ "reason": "..." }` (3 se 200 harf) |
+
+Admin: `PUT /api/orders/:id/assign` (`{ "riderId": "..." }`) aur `PUT /api/orders/:id/unassign`. Pickup ke baad rider badla nahi ja sakta. Admin ki orders list mein `delivery.rider` ka naam aur phone aata hai.
+
+## Events
+Har badlav par `delivery.status_changed` (topic `bazaaro.delivery`), aur jab `orderStatus` badle to `order.status_changed` (`changed_by: rider`). Details `docs/EVENTS.md` mein. `distance_km` aur `is_raining` asli store ke paas nahi, to null jate hain (Silver ko keys chahiye, value null ho sakti hai).
+
 ## Test
 ```powershell
 cd server
@@ -23,4 +57,4 @@ npm test
 ```
 
 ## Aage
-Delivery status aur rider ke orders, admin ka assign, rider page, customer ko rider ki maloomat. Design ke mutabiq ek ek patch.
+Admin orders page par rider assign karna, rider ka page, customer ko rider ki maloomat. Design ke mutabiq ek ek patch.

@@ -45,7 +45,7 @@ docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-s
 | bazaaro.orders | order.status_changed | Admin/customer/auto-cancel | upar wala + previous_status, changed_by (admin, customer, system_unpaid_timeout) |
 | bazaaro.payments | payment.succeeded, payment.failed, payment.refunded | Stripe webhook | order_id, amount, method / reason |
 | bazaaro.inventory | stock.changed | Order par stock kam, cancel par wapas | product_id, color, size, quantity, delta (- ya +), reason (order_reserved, order_cancelled) |
-| bazaaro.delivery | rider.location, delivery.status_changed | Step 3 ka simulator | (Rider feature aane par backend se bhi) |
+| bazaaro.delivery | rider.location, delivery.status_changed | Simulator, aur ab backend (rider ke qadam, admin ka assign) | order_id, rider_id, city, distance_km, status (assigned, unassigned, picked_up, out_for_delivery, delivered, failed), previous_status; assigned/delivered/failed par promised_minutes, is_raining; delivered/failed par actual_minutes, delay_minutes |
 
 Order save fail hone par stock rollback hota hai, uska event nahi bhejte (net effect zero).
 Clickstream endpoint: `POST /api/events` (type: page_view, product_view, search, click). Login zaroori nahi.

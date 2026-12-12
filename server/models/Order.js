@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { DELIVERY_STATUSES } = require('../utils/delivery');
 
 const OrderItemSchema = new mongoose.Schema({
     product: {
@@ -136,6 +137,21 @@ const OrderSchema = new mongoose.Schema({
         type: Date,
         default: null,
     },
+    // Delivery: rider ka kaam. orderStatus (customer ko dikhne wala) iske saath sync rehta hai.
+    // Purane orders mein ye hissa nahi hota; khali ka matlab 'unassigned'.
+    delivery: {
+        rider:            { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+        status:           { type: String, enum: DELIVERY_STATUSES, default: 'unassigned' },
+        assignedAt:       { type: Date, default: null },
+        acknowledgedAt:   { type: Date, default: null },   // rider ne order maan liya (accept)
+        pickedUpAt:       { type: Date, default: null },
+        outForDeliveryAt: { type: Date, default: null },
+        deliveredAt:      { type: Date, default: null },
+        failedAt:         { type: Date, default: null },
+        failReason:       { type: String, default: '' },
+        attempts:         { type: Number, default: 0 },     // kitni baar delivery fail hui
+        promisedMinutes:  { type: Number, default: null },  // customer se kiya gaya wada
+    },
     // 💡 Order Note field added strictly here
     orderNote: {
         type: String,
@@ -143,6 +159,10 @@ const OrderSchema = new mongoose.Schema({
         default: '',
     },
 }, { timestamps: true });
+
+// Rider ki list aur "available" orders ki talash tez rahe
+OrderSchema.index({ 'delivery.rider': 1, 'delivery.status': 1 });
+OrderSchema.index({ orderStatus: 1, 'delivery.status': 1, 'shippingAddress.city': 1 });
 
 OrderSchema.methods.calculateTotals = function () {
     this.itemsPrice = this.orderItems.reduce((acc,items)=> {
