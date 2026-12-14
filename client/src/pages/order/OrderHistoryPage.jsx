@@ -99,7 +99,12 @@ function OrderHistoryPage() {
                     <dd className="text-sm font-semibold text-ink">Rs. {order.totalPrice.toLocaleString()}</dd>
                   </div>
                 </dl>
-                <OrderStatusBadge status={order.orderStatus} />
+                <div className="flex items-center gap-2">
+                  {['picked_up', 'out_for_delivery'].includes(order.delivery?.status) && (
+                    <span className="badge bg-amber-100 text-amber-800">On the way</span>
+                  )}
+                  <OrderStatusBadge status={order.orderStatus} />
+                </div>
               </div>
 
               {/* Items */}

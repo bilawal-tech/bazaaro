@@ -18,6 +18,7 @@ import { FiArrowLeft } from 'react-icons/fi';
 import { getImageUrl } from '../../utils/imageUrl';
 import CheckoutSteps from '../../components/common/CheckoutSteps';
 import OrderTimeline from '../../components/common/OrderTimeline';
+import DeliveryStatus from '../../components/common/DeliveryStatus';
 
 const money = (n) => `Rs. ${Number(n || 0).toLocaleString()}`;
 
@@ -113,6 +114,8 @@ function OrderDetailPage() {
             deliveredAt={current.deliveredAt}
           />
         )}
+
+        {status !== 'cancelled' && <DeliveryStatus delivery={current.delivery} />}
 
         {/* Items */}
         <section className="card mb-6 p-5 sm:p-6">

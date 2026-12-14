@@ -134,6 +134,45 @@ function fullView(order) {
   };
 }
 
+// Customer ko delivery ka sirf utna hissa dikhao jo uske kaam ka hai:
+// - rider ka naam tab jab rider ne order maan liya ho (admin ka assign kaafi nahi)
+// - rider ka phone sirf pickup se delivery tak
+// - failed ki wajah, rider ki id, koshishon ki ginti, wada: kuch nahi
+function customerDelivery(order) {
+  const d = order.delivery || {};
+  const hidden = { status: 'unassigned' };
+  if (order.orderStatus === 'cancelled') return hidden;
+  // populate na hua ho (sirf id) to naam nahi, aur hum kuch bhi dikhane se pehle naam maangte hain
+  const rider = d.rider && typeof d.rider === 'object' && d.rider.name ? d.rider : null;
+
+  switch (d.status) {
+    case 'assigned':
+      return d.acknowledgedAt && rider ? { status: 'assigned', riderName: rider.name } : hidden;
+    case 'picked_up':
+    case 'out_for_delivery':
+      return {
+        status: d.status,
+        riderName: rider?.name || null,
+        riderPhone: rider?.phone || null,
+        pickedUpAt: d.pickedUpAt || null,
+        outForDeliveryAt: d.outForDeliveryAt || null,
+      };
+    case 'delivered':
+      return { status: 'delivered', riderName: rider?.name || null, deliveredAt: d.deliveredAt || null };
+    case 'failed':
+      return { status: 'failed' };
+    default:
+      return hidden;
+  }
+}
+
+// Order ka plain object, delivery ke customer wale hisse ke saath
+function forCustomer(order) {
+  const plain = typeof order.toJSON === 'function' ? order.toJSON() : { ...order };
+  plain.delivery = customerDelivery(order);
+  return plain;
+}
+
 // Fail ki wajah: sirf text, 3 se 200 harf
 function cleanReason(value) {
   if (typeof value !== 'string') return '';
@@ -144,5 +183,5 @@ function cleanReason(value) {
 module.exports = {
   DELIVERY_STATUSES, ACTIVE_ORDER_STATUSES, STEPS,
   promiseMinutes, cityRegex, poolFilter, stepFilter, stepUpdate, assignUpdate, unassignUpdate,
-  minutesBetween, codToCollect, poolView, fullView, cleanReason,
+  minutesBetween, codToCollect, poolView, fullView, cleanReason, customerDelivery, forCustomer,
 };

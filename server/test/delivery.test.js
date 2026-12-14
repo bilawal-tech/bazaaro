@@ -173,3 +173,54 @@ test('cash to collect: COD unpaid shows the total, card or paid shows 0', () => 
   assert.equal(D.codToCollect({ ...order, PaymentStatus: 'Completed' }), 0);
   assert.equal(D.codToCollect({ ...order, PaymentMethod: 'Credit Card' }), 0);
 });
+
+// ── Customer ko kya dikhta hai ──
+const riderDoc = { _id: RIDER, name: 'Ali Raza', phone: '0300-9998887' };
+const cd = (delivery, over = {}) => D.customerDelivery({ orderStatus: 'shipped', delivery, ...over });
+
+test('customer sees nothing until the rider has accepted', () => {
+  assert.deepEqual(cd({ status: 'unassigned' }), { status: 'unassigned' });
+  assert.deepEqual(cd({ status: 'assigned', acknowledgedAt: null, rider: riderDoc }), { status: 'unassigned' });
+  assert.deepEqual(D.customerDelivery({ orderStatus: 'processing' }), { status: 'unassigned' });
+});
+
+test('after accept the customer sees the rider name but not the phone', () => {
+  const v = cd({ status: 'assigned', acknowledgedAt: new Date(), rider: riderDoc }, { orderStatus: 'processing' });
+  assert.deepEqual(v, { status: 'assigned', riderName: 'Ali Raza' });
+});
+
+test('the rider phone is shown only while the order is picked up or out for delivery', () => {
+  const out = cd({ status: 'out_for_delivery', rider: riderDoc });
+  assert.equal(out.riderPhone, '0300-9998887');
+  assert.equal(cd({ status: 'picked_up', rider: riderDoc }).riderPhone, '0300-9998887');
+  const done = cd({ status: 'delivered', rider: riderDoc }, { orderStatus: 'delivered' });
+  assert.equal(done.riderName, 'Ali Raza');
+  assert.equal(done.riderPhone, undefined);
+});
+
+test('a failed delivery shows no reason and no rider to the customer', () => {
+  const v = cd({ status: 'failed', failReason: 'Customer not home', attempts: 1, rider: riderDoc });
+  assert.deepEqual(v, { status: 'failed' });
+});
+
+test('a cancelled order shows no delivery', () => {
+  assert.deepEqual(cd({ status: 'out_for_delivery', rider: riderDoc }, { orderStatus: 'cancelled' }), { status: 'unassigned' });
+});
+
+test('an unpopulated rider (only an id) is never exposed', () => {
+  const v = cd({ status: 'out_for_delivery', rider: RIDER });
+  assert.equal(v.riderName, null);
+  assert.equal(v.riderPhone, null);
+  assert.ok(!JSON.stringify(v).includes(RIDER));
+});
+
+test('forCustomer replaces delivery and drops internal fields', () => {
+  const plain = D.forCustomer({
+    _id: ID, orderStatus: 'shipped', totalPrice: 100,
+    delivery: { status: 'failed', failReason: 'secret', attempts: 2, promisedMinutes: 45, rider: riderDoc },
+  });
+  assert.equal(plain.totalPrice, 100);
+  assert.deepEqual(plain.delivery, { status: 'failed' });
+  const text = JSON.stringify(plain);
+  assert.ok(!text.includes('secret') && !text.includes('0300-9998887') && !text.includes(RIDER));
+});

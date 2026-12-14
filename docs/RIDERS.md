@@ -1,6 +1,6 @@
 # Riders
 
-Delivery riders ka feature, kai chhote hisson mein ban raha hai. Is waqt tak: **rider account** (hissa 1) aur **delivery status aur rider ka API** (hissa 2), **admin Orders page par rider assign** (hissa 3), **rider ka page** (hissa 4).
+Delivery riders ka feature, kai chhote hisson mein ban raha hai. Is waqt tak: **rider account** (hissa 1) aur **delivery status aur rider ka API** (hissa 2), **admin Orders page par rider assign** (hissa 3), **rider ka page** (hissa 4), **customer ko delivery ka haal** (hissa 5).
 
 ## Rider account (hissa 1)
 - `User.role` mein `rider` hai, saath mein `rider.city` aur `rider.isActive` (khali = active).
@@ -65,6 +65,15 @@ Orders table mein naya **Delivery** khana: delivery status, rider ka naam, aur d
 - **Done:** delivered aur failed orders.
 - COD order par "Collect Rs. ..." dikhta hai. Delivered dabane se pehle popup poochta hai ke paisa mil gaya.
 - List har 30 second mein khud taaza hoti hai (page nazar aa raha ho aur koi popup khula na ho), aur Refresh button bhi hai.
+
+## Customer ko kya dikhta hai (hissa 5)
+Order page par "Delivery" dabba aur order list mein "On the way" badge. Server customer ko delivery ka sirf utna hissa deta hai jo uske kaam ka hai:
+- Rider ka **naam** tab dikhta hai jab rider ne order accept kar liya ho (sirf admin ka assign kaafi nahi).
+- Rider ka **phone** sirf pickup se delivery tak (call button ke saath). Delivered hone ke baad sirf naam.
+- Failed delivery par sirf "We could not deliver, we will contact you". Rider ki likhi wajah, rider ki id, koshishon ki ginti aur wada customer ko nahi jate.
+- Cancelled order par delivery nahi dikhti.
+- Admin ko poori maloomat milti hai (single order API par).
+- Cancel ke jawab mein bhi ab customer ka naam aata hai aur delivery ka customer wala hissa.
 
 ## Test
 ```powershell

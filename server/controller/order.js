@@ -10,6 +10,7 @@ const {
 const { parsePagination } = require('../utils/query');
 const { settlePaymentOnCancel } = require('./payment');
 const { emit, TOPICS, orderData } = require('../utils/events');
+const { forCustomer } = require('../utils/delivery');
 
 const STATUSES = ['processing', 'shipped', 'delivered', 'cancelled'];
 
@@ -174,6 +175,7 @@ async function getMyOrders(req, res) {
 
     const total  = await Order.countDocuments({ user: req.user._id });
     const orders = await Order.find({ user: req.user._id })
+      .populate('delivery.rider', 'name phone')
       .sort('-createdAt')
       .skip(skip)
       .limit(limit);
@@ -183,7 +185,7 @@ async function getMyOrders(req, res) {
       total,
       page,
       pages: Math.ceil(total / limit),
-      orders
+      orders: orders.map(forCustomer)
     });
   } catch (error) {
     return res.status(500).json({
@@ -197,7 +199,8 @@ async function getMyOrders(req, res) {
 async function getSingleOrder(req, res) {
   try {
     const order = await Order.findById(req.params.id)
-      .populate('user', 'name email');
+      .populate('user', 'name email')
+      .populate('delivery.rider', 'name phone');
 
     if (!order) {
       return res.status(404).json({
@@ -218,9 +221,10 @@ async function getSingleOrder(req, res) {
       });
     }
 
+    // Admin ko poori delivery maloomat, customer ko sirf apne kaam ki
     return res.status(200).json({
       success: true,
-      order
+      order: req.user.role === 'admin' ? order : forCustomer(order)
     });
   } catch (error) {
     return res.status(500).json({
@@ -374,11 +378,13 @@ async function cancelOrder(req, res) {
     order.UpdateOrderStatus('cancelled');
     await order.save();
     emit(TOPICS.orders, 'order.status_changed', { ...orderData(order), previous_status: 'processing', changed_by: 'customer' }, { key: order._id, userId: order.user });
+    // Order page isi ko dikhata hai: customer ka naam rahe aur rider ki andar ki maloomat na jayen
+    await order.populate([{ path: 'user', select: 'name email' }, { path: 'delivery.rider', select: 'name phone' }]);
 
     return res.status(200).json({
       success: true,
       message: 'Order cancelled successfully',
-      order
+      order: forCustomer(order)
     });
   } catch (error) {
     return res.status(500).json({
