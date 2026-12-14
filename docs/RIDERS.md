@@ -1,6 +1,6 @@
 # Riders
 
-Delivery riders ka feature, kai chhote hisson mein ban raha hai. Is waqt tak: **rider account** (hissa 1) aur **delivery status aur rider ka API** (hissa 2), **admin Orders page par rider assign** (hissa 3).
+Delivery riders ka feature, kai chhote hisson mein ban raha hai. Is waqt tak: **rider account** (hissa 1) aur **delivery status aur rider ka API** (hissa 2), **admin Orders page par rider assign** (hissa 3), **rider ka page** (hissa 4).
 
 ## Rider account (hissa 1)
 - `User.role` mein `rider` hai, saath mein `rider.city` aur `rider.isActive` (khali = active).
@@ -57,6 +57,14 @@ Orders table mein naya **Delivery** khana: delivery status, rider ka naam, aur d
 - Rider ne abhi accept nahi kiya to "Waiting for rider to accept" likha aata hai. Failed delivery par rider ki likhi wajah dikhti hai.
 - Status badalne par bhi customer aur rider ka naam list mein rehta hai.
 - Payment column pehle hamesha COD dikhata tha; ab asli payment method dikhta hai.
+
+## Rider ka page (hissa 4)
+`/rider` par teen tab:
+- **My deliveries:** chal rahi deliveries. Poora address, customer ka phone (dabane par call), "Open in Maps" link, items, note, aur wahi ek agla button: Accept → Picked up → Out for delivery → Delivered. Pickup se pehle "Give back", aur pickup ke baad "Delivery failed" (wajah likhni parti hai).
+- **Available:** apne shehar ke naye orders (phone aur street chhupe hote hain). "Accept order" dabate hi order "My deliveries" mein chala jata hai. Agar kisi aur ne pehle le liya to message aata hai aur list taaza ho jati hai.
+- **Done:** delivered aur failed orders.
+- COD order par "Collect Rs. ..." dikhta hai. Delivered dabane se pehle popup poochta hai ke paisa mil gaya.
+- List har 30 second mein khud taaza hoti hai (page nazar aa raha ho aur koi popup khula na ho), aur Refresh button bhi hai.
 
 ## Test
 ```powershell
