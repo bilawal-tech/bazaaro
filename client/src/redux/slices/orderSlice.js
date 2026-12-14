@@ -102,6 +102,32 @@ export const updateOrderStatus = createAsyncThunk(
 );
 
 
+// Admin: order kisi rider ko do
+export const assignRider = createAsyncThunk(
+  'orders/assignRider',
+  async ({ id, riderId }, { rejectWithValue }) => {
+    try {
+      const { data } = await API.put(`/orders/${id}/assign`, { riderId });
+      return data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to assign rider');
+    }
+  }
+);
+
+// Admin: rider hata do
+export const unassignRider = createAsyncThunk(
+  'orders/unassignRider',
+  async (id, { rejectWithValue }) => {
+    try {
+      const { data } = await API.put(`/orders/${id}/unassign`);
+      return data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to remove rider');
+    }
+  }
+);
+
 const initialState = {
   orders:       [],    //orders list (my orders or all orders for admin)
   order:        null,  // Single order detail
@@ -250,6 +276,23 @@ const orderSlice = createSlice({
         state.loading = false;
         state.error   = action.payload;
       })
+
+    // Rider assign / unassign — Admin (loading nahi chhedte, list jhapakti nahi)
+    builder
+      .addMatcher(
+        (action) => [assignRider.fulfilled.type, unassignRider.fulfilled.type].includes(action.type),
+        (state, action) => {
+          state.orders = state.orders.map((order) =>
+            order._id === action.payload.order._id ? action.payload.order : order
+          );
+        }
+      )
+      .addMatcher(
+        (action) => [assignRider.rejected.type, unassignRider.rejected.type].includes(action.type),
+        (state, action) => {
+          state.error = action.payload;
+        }
+      )
   },
 });
 

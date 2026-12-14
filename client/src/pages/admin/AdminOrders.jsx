@@ -9,7 +9,9 @@ import {
   selectTotalOrders,
   selectTotalPages,
 } from '../../redux/slices/orderSlice';
+import API from '../../services/api';
 import Loader from '../../components/common/Loader';
+import DeliveryCell from '../../components/admin/DeliveryCell';
 import Pagination from '../../components/common/Pagination';
 import { AdminPage, AdminHeader, Panel, DataTable, EmptyRow } from '../../components/admin/AdminUI';
 
@@ -25,6 +27,20 @@ function AdminOrders() {
   const pages    = useSelector(selectTotalPages) || 1;
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
+  const [riders, setRiders] = useState([]);   // chalu riders, assign ke dropdown ke liye
+
+  useEffect(() => {
+    const loadRiders = async () => {
+      try {
+        const { data } = await API.get('/riders?limit=100');
+        setRiders((data.riders || []).filter((r) => r.isActive));
+      } catch (error) {
+        console.error(error);
+        toast.error('Could not load riders');
+      }
+    };
+    loadRiders();
+  }, []);
 
   useEffect(() => {
     dispatch(getAllOrders({ page, limit: PAGE_SIZE, status: statusFilter }));
@@ -50,7 +66,7 @@ function AdminOrders() {
     <AdminPage>
       <AdminHeader
         title="Orders"
-        subtitle="Review orders and update their status."
+        subtitle="Review orders, update their status and assign riders."
         actions={
           <select
             value={statusFilter}
@@ -73,7 +89,7 @@ function AdminOrders() {
         <DataTable
           minWidth={0}
           columns={[
-            { label: 'Order', hideOnMobile: true }, { label: 'Customer' }, { label: 'Total' }, { label: 'Payment', hideOnMobile: true }, { label: 'Status' },
+            { label: 'Order', hideOnMobile: true }, { label: 'Customer' }, { label: 'Total' }, { label: 'Payment', hideOnMobile: true }, { label: 'Status' }, { label: 'Delivery' },
           ]}
         >
           {orders.length > 0 ? orders.map((order) => (
@@ -85,7 +101,7 @@ function AdminOrders() {
                 <p className="font-mono text-xs text-slate-500 sm:hidden">#{order._id.slice(-8).toUpperCase()}</p>
               </td>
               <td className="px-4 py-3 whitespace-nowrap font-medium tabular-nums text-slate-900">Rs. {order.totalPrice?.toLocaleString()}</td>
-              <td className="hidden px-4 py-3 text-slate-600 sm:table-cell">{order.paymentMethod || 'COD'}</td>
+              <td className="hidden px-4 py-3 text-slate-600 sm:table-cell">{order.PaymentMethod || 'COD'}</td>
               <td className="px-4 py-3">
                 <select
                   value={order.orderStatus}
@@ -96,8 +112,11 @@ function AdminOrders() {
                   {statusOptions.map((s) => <option key={s} value={s}>{label(s)}</option>)}
                 </select>
               </td>
+              <td className="px-4 py-3">
+                <DeliveryCell order={order} riders={riders} />
+              </td>
             </tr>
-          )) : <EmptyRow cols={5} text="No orders match this filter." />}
+          )) : <EmptyRow cols={6} text="No orders match this filter." />}
         </DataTable>
       </Panel>
       </div>

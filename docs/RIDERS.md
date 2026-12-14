@@ -1,6 +1,6 @@
 # Riders
 
-Delivery riders ka feature, kai chhote hisson mein ban raha hai. Is waqt tak: **rider account** (hissa 1) aur **delivery status aur rider ka API** (hissa 2).
+Delivery riders ka feature, kai chhote hisson mein ban raha hai. Is waqt tak: **rider account** (hissa 1) aur **delivery status aur rider ka API** (hissa 2), **admin Orders page par rider assign** (hissa 3).
 
 ## Rider account (hissa 1)
 - `User.role` mein `rider` hai, saath mein `rider.city` aur `rider.isActive` (khali = active).
@@ -49,6 +49,14 @@ Admin: `PUT /api/orders/:id/assign` (`{ "riderId": "..." }`) aur `PUT /api/order
 
 ## Events
 Har badlav par `delivery.status_changed` (topic `bazaaro.delivery`), aur jab `orderStatus` badle to `order.status_changed` (`changed_by: rider`). Details `docs/EVENTS.md` mein. `distance_km` aur `is_raining` asli store ke paas nahi, to null jate hain (Silver ko keys chahiye, value null ho sakti hai).
+
+## Admin Orders page (hissa 3)
+Orders table mein naya **Delivery** khana: delivery status, rider ka naam, aur dropdown se rider assign / badalna / hatana.
+- Dropdown mein order ke shehar ke riders pehle aate hain, band (disabled) riders nahi aate.
+- Dropdown sirf tab chalta hai jab order `processing` ya `shipped` ho, delivery `unassigned`, `assigned` ya `failed` ho, aur payment COD ho ya card ka paisa mil chuka ho. Pickup ke baad rider nahi badlta.
+- Rider ne abhi accept nahi kiya to "Waiting for rider to accept" likha aata hai. Failed delivery par rider ki likhi wajah dikhti hai.
+- Status badalne par bhi customer aur rider ka naam list mein rehta hai.
+- Payment column pehle hamesha COD dikhata tha; ab asli payment method dikhta hai.
 
 ## Test
 ```powershell

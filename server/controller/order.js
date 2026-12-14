@@ -326,6 +326,8 @@ async function updateOrderStatus(req, res) {
     order.UpdateOrderStatus(status);
     await order.save();
     emit(TOPICS.orders, 'order.status_changed', { ...orderData(order), previous_status: previous, changed_by: 'admin' }, { key: order._id, userId: order.user });
+    // Admin ki list mein customer aur rider ka naam rehna chahiye (warna "Deleted user" dikhta)
+    await order.populate([{ path: 'user', select: 'name email' }, { path: 'delivery.rider', select: 'name phone' }]);
 
     return res.status(200).json({
       success: true,

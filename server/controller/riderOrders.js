@@ -8,6 +8,9 @@ const {
   assignUpdate, unassignUpdate, minutesBetween, poolView, fullView, cleanReason,
 } = require('../utils/delivery');
 
+// Admin ki list jaisa hi: customer aur rider ka naam saath, taake page par naam na ghaib hon
+const ADMIN_POPULATE = [{ path: 'delivery.rider', select: 'name phone' }, { path: 'user', select: 'name email' }];
+
 const fail = (res, code, message) => res.status(code).json({ success: false, message });
 const validId = (id) => mongoose.Types.ObjectId.isValid(id);
 const same = (a, b) => a && b && String(a) === String(b);
@@ -222,7 +225,7 @@ async function assignRider(req, res) {
     }
 
     emitDelivery(before, 'assigned', { riderId: rider._id, previous: before.delivery?.status || 'unassigned', extra: { assigned_by: 'admin' } });
-    const fresh = await Order.findById(id).populate('delivery.rider', 'name phone');
+    const fresh = await Order.findById(id).populate(ADMIN_POPULATE);
     return res.status(200).json({ success: true, order: fresh });
   } catch (error) {
     console.error('assignRider error:', error);
@@ -248,7 +251,7 @@ async function unassignRider(req, res) {
     }
 
     emitDelivery(before, 'unassigned', { riderId: before.delivery?.rider, previous: before.delivery?.status, extra: { assigned_by: 'admin' } });
-    const fresh = await Order.findById(id).populate('delivery.rider', 'name phone');
+    const fresh = await Order.findById(id).populate(ADMIN_POPULATE);
     return res.status(200).json({ success: true, order: fresh });
   } catch (error) {
     console.error('unassignRider error:', error);
