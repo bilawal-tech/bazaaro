@@ -1,0 +1,23 @@
+# Bazaaro design system
+
+All colours live as CSS variables in `client/src/index.css` (`:root` = light, `.dark` = dark).
+Tailwind names (`brand-*`, `accent-*`, `ink`, `line`, `surface`, `paper`, `support`, `touch`) point at those variables,
+so components never hard-code a hex value and both themes work automatically.
+
+| Token | Light | Dark |
+|---|---|---|
+| `surface` (page) | sand | indigo |
+| `paper` (cards, inputs, navbar) | light sand | lighter indigo |
+| `brand-*` (buttons, links) | cobalt | celadon |
+| `accent-*` / `support` | terracotta | gold / celadon |
+| `on-brand`, `on-accent` | text on a brand / accent button | |
+
+## Rules
+- Use `bg-paper` (not `bg-white`) for cards, `text-on-brand` on `bg-brand-800`, `text-on-accent` on `bg-accent-400`.
+- Dark mode toggle: `ThemeToggle` in the navbar. Choice is saved in `localStorage.theme`; without it the device setting is used.
+  `/admin` pages stay light until the admin redesign.
+- Shared pieces: `Loader`, `ErrorState`, `SuccessState` (`StateViews.jsx`), `ConfirmDialog`, `PasswordInput`,
+  `TopProgress`, `BackToTop`, `CookieBanner`, `ContactButton`.
+- Cookie banner: "Essential only" stops the page-view events (`utils/consent.js`).
+- Contact button reads `VITE_SUPPORT_EMAIL`, `VITE_SUPPORT_PHONE`, `VITE_SUPPORT_WHATSAPP` from `client/.env`.
+- Animations respect `prefers-reduced-motion`.

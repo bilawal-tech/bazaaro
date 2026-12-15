@@ -28,14 +28,14 @@ function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="mt-auto bg-brand-900 text-brand-100">
+    <footer className="mt-auto bg-footer text-footer-fg">
       <div className="container-page py-12">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
 
           {/* Brand */}
           <div className="space-y-4">
             <Logo tone="dark" />
-            <p className="max-w-sm text-sm leading-relaxed text-brand-200">
+            <p className="max-w-sm text-sm leading-relaxed text-footer-soft">
               An online general store for everyday products. Cash on delivery available.
             </p>
 
@@ -48,7 +48,7 @@ function Footer() {
                     target="_blank"
                     rel="noreferrer"
                     aria-label={social.label}
-                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 text-brand-100 transition hover:border-accent-400 hover:bg-accent-400 hover:text-brand-950"
+                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 text-footer-fg transition hover:border-accent-400 hover:bg-accent-400 hover:text-on-accent"
                   >
                     {social.icon}
                   </a>
@@ -59,11 +59,11 @@ function Footer() {
 
           {/* Shop links */}
           <div>
-            <h3 className="mb-4 text-sm font-semibold text-white">Shop</h3>
+            <h3 className="mb-4 text-sm font-semibold text-footer-fg">Shop</h3>
             <ul className="space-y-2.5">
               {shopLinks.map((link) => (
                 <li key={link.label}>
-                  <Link to={link.path} className="inline-block py-1 text-sm text-brand-200 transition hover:text-white">
+                  <Link to={link.path} className="inline-block py-1 text-sm text-footer-soft transition hover:text-footer-fg">
                     {link.label}
                   </Link>
                 </li>
@@ -73,11 +73,11 @@ function Footer() {
 
           {/* Contact */}
           <div>
-            <h3 className="mb-4 text-sm font-semibold text-white">Contact</h3>
+            <h3 className="mb-4 text-sm font-semibold text-footer-fg">Contact</h3>
             <ul className="space-y-3">
               {contactInfo.map((info) => (
-                <li key={info.text} className="flex items-center gap-3 text-sm text-brand-200">
-                  <span className="text-accent-400">{info.icon}</span>
+                <li key={info.text} className="flex items-center gap-3 text-sm text-footer-soft">
+                  <span className="text-touch">{info.icon}</span>
                   {info.text}
                 </li>
               ))}
@@ -88,7 +88,7 @@ function Footer() {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="container-page flex flex-col items-center justify-between gap-2 py-5 text-xs text-brand-300 md:flex-row">
+        <div className="container-page flex flex-col items-center justify-between gap-2 py-5 text-xs text-footer-soft md:flex-row">
           <p>© {currentYear} Bazaaro. All rights reserved.</p>
           <p>Built by Bilawal Azeem</p>
         </div>

@@ -68,10 +68,10 @@ function HomePage() {
   ].filter(Boolean);
 
   return (
-    <div className="bg-white">
+    <div>
 
       {/* Hero */}
-      <section className="bg-brand-50">
+      <section className="bg-accent-50">
         <div className="container-page grid items-center gap-10 py-14 lg:grid-cols-2 lg:py-20">
           <div>
             <h1 className="text-4xl font-bold leading-tight text-brand-900 sm:text-5xl">
@@ -208,7 +208,7 @@ function HomePage() {
         <section className="container-page py-14">
           <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-brand-800 p-8 sm:flex-row sm:items-center md:p-10">
             <div>
-              <h2 className="text-2xl font-semibold text-white">Create an account to place orders</h2>
+              <h2 className="text-2xl font-semibold text-on-brand">Create an account to place orders</h2>
               <p className="mt-2 text-brand-200">Track every order from your profile.</p>
             </div>
             <Link to="/register" className="btn-accent btn-lg shrink-0">Create account</Link>

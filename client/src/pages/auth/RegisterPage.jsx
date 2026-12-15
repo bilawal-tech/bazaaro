@@ -14,6 +14,7 @@ import {
   clearError,
   clearSuccess,
 } from '../../redux/slices/authSlice';
+import PasswordInput from '../../components/common/PasswordInput';
 
 function RegisterPage() {
   const dispatch = useDispatch();
@@ -123,9 +124,8 @@ function RegisterPage() {
 
         <div>
           <label htmlFor="password" className="label">Password</label>
-          <input
+          <PasswordInput
             id="password"
-            type="password"
             autoComplete="new-password"
             placeholder="At least 6 characters"
             className={inputClass('password')}
@@ -136,9 +136,8 @@ function RegisterPage() {
 
         <div>
           <label htmlFor="confirmPassword" className="label">Confirm password</label>
-          <input
+          <PasswordInput
             id="confirmPassword"
-            type="password"
             autoComplete="new-password"
             placeholder="Repeat your password"
             className={inputClass('confirmPassword')}

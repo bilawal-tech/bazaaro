@@ -30,7 +30,7 @@ function Pagination({ page, totalPages, onChange }) {
             onClick={() => onChange(p)}
             aria-current={p === page ? 'page' : undefined}
             className={`h-9 min-w-[36px] rounded-lg px-2 text-sm font-medium transition ${
-              p === page ? 'bg-brand-800 text-white' : 'border border-line bg-white text-ink hover:border-brand-700'
+              p === page ? 'bg-brand-800 text-on-brand' : 'border border-line bg-paper text-ink hover:border-brand-700'
             }`}
           >
             {p}

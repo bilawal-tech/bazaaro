@@ -197,14 +197,14 @@ function ProductDetailPage() {
   const optionClass = (selected, disabled) =>
     `min-w-[44px] rounded-lg border px-3.5 py-2 text-sm font-medium transition ${
       selected
-        ? 'border-brand-800 bg-brand-800 text-white'
+        ? 'border-brand-800 bg-brand-800 text-on-brand'
         : disabled
         ? 'cursor-not-allowed border-line bg-surface text-ink-faint line-through'
-        : 'border-line bg-white text-ink hover:border-brand-700'
+        : 'border-line bg-paper text-ink hover:border-brand-700'
     }`;
 
   return (
-    <div className="bg-white">
+    <div>
       <div className="container-page py-8">
 
         {/* Back */}

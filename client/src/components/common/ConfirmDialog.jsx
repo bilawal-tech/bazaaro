@@ -13,12 +13,12 @@ function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', cancelL
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-ink/50" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 animate-fade-in bg-black/50 backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
-        className="card relative w-full max-w-sm p-6 shadow-pop"
+        className="card relative w-full max-w-sm animate-pop-in p-6 shadow-pop"
       >
         <h2 id="confirm-title" className="text-lg font-semibold">{title}</h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-soft">{message}</p>

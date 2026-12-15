@@ -18,15 +18,15 @@ export function LogoMark({ size = 32, className = '' }) {
       aria-label="Bazaaro"
       className={className}
     >
-      <rect width="32" height="32" rx="8" fill="#1B4332" />
+      <rect width="32" height="32" rx="8" style={{ fill: "rgb(var(--brand-800))" }} />
       <path
         d="M11.5 8V24M11.5 8H17A4 4 0 0 1 17 16H11.5M11.5 16H18A4 4 0 0 1 18 24H11.5"
-        stroke="#FFFFFF"
+        style={{ stroke: "rgb(var(--on-brand))" }}
         strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="24.5" cy="7.5" r="2.2" fill="#F4A261" />
+      <circle cx="24.5" cy="7.5" r="2.2" style={{ fill: "rgb(var(--accent-400))" }} />
     </svg>
   );
 }

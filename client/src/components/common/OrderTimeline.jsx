@@ -46,10 +46,10 @@ function OrderTimeline({ status, createdAt, shippedAt, deliveredAt }) {
             <span
               className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold ${
                 done
-                  ? 'border-brand-700 bg-brand-700 text-white'
+                  ? 'border-brand-700 bg-brand-700 text-on-brand'
                   : active
-                  ? 'border-brand-800 bg-white text-brand-800 ring-4 ring-brand-100'
-                  : 'border-line bg-white text-ink-faint'
+                  ? 'border-brand-800 bg-paper text-brand-800 ring-4 ring-brand-100'
+                  : 'border-line bg-paper text-ink-faint'
               }`}
             >
               {done ? <FiCheck size={16} aria-hidden="true" /> : i + 1}

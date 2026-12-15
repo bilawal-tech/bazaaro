@@ -3,6 +3,99 @@
 @tailwind utilities;
 
 /* ───────────────────────────────────────────────
+   Rang (theme tokens). Format: "R G B" taake Tailwind opacity (/50) chale.
+   Light = sand + terracotta + cobalt.   Dark = indigo + celadon + gold.
+   Rang badalna ho to sirf yahin badlo.
+   ─────────────────────────────────────────────── */
+:root {
+  color-scheme: light;
+
+  --surface: 243 235 221;      /* sand: page background */
+  --paper:   251 247 239;      /* card, input, navbar */
+  --ink:       43  33  28;
+  --ink-soft:  94  80  70;
+  --ink-faint: 128 114 101;
+  --line:     224 211 190;
+  --shadow:    70  45  20;
+
+  /* brand = cobalt (buttons, links) */
+  --brand-50:  238 243 252;
+  --brand-100: 217 228 247;
+  --brand-200: 181 204 238;
+  --brand-300: 129 167 224;
+  --brand-400:  80 127 205;
+  --brand-500:  40  95 188;
+  --brand-600:  14  77 178;
+  --brand-700:  22  88 190;
+  --brand-800:   0  71 171;
+  --brand-900:   0  52 128;
+  --brand-950:   0  30  77;
+  --on-brand:  255 255 255;
+
+  /* accent = terracotta (sale, highlights) */
+  --accent-50:  252 240 236;
+  --accent-100: 249 224 216;
+  --accent-200: 243 196 180;
+  --accent-300: 230 150 126;
+  --accent-400: 196  80  56;
+  --accent-500: 176  66  44;
+  --accent-600: 150  54  36;
+  --accent-700: 120  42  28;
+  --on-accent: 255 255 255;
+
+  --support: 196  80  56;      /* terracotta */
+  --touch:   201 150  64;      /* ochre touch */
+
+  --footer-bg:   0  38  96;
+  --footer-fg: 245 240 230;
+  --footer-soft: 190 205 230;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --surface:  24  21  56;      /* indigo */
+  --paper:    35  31  77;
+  --ink:     241 236 255;
+  --ink-soft: 190 184 215;
+  --ink-faint:150 144 180;
+  --line:      62  57 112;
+  --shadow:     0   0   0;
+
+  /* brand = celadon */
+  --brand-50:   38  54  80;
+  --brand-100:  44  74  94;
+  --brand-200:  62 104 118;
+  --brand-300: 100 160 150;
+  --brand-400: 130 195 160;
+  --brand-500: 150 210 165;
+  --brand-600: 165 220 172;
+  --brand-700: 192 236 196;
+  --brand-800: 172 225 175;
+  --brand-900: 132 190 142;
+  --brand-950:  24  21  56;
+  --on-brand:   24  21  56;
+
+  /* accent = gold */
+  --accent-50:   56  48  58;
+  --accent-100:  74  62  60;
+  --accent-200: 112  90  54;
+  --accent-300: 190 150  60;
+  --accent-400: 230 184  74;
+  --accent-500: 240 200 100;
+  --accent-600: 245 215 130;
+  --accent-700: 245 215 130;
+  --on-accent:   24  21  56;
+
+  --support: 172 225 175;      /* celadon */
+  --touch:   230 184  74;      /* gold */
+
+  --footer-bg:  15  13  38;
+  --footer-fg: 241 236 255;
+  --footer-soft:176 170 205;
+}
+
+/* ───────────────────────────────────────────────
    Bazaaro design system — shared styles
    Pages mein yehi classes use karo (btn, card, input...)
    taake poori site ek jaisi rahe.
@@ -14,7 +107,16 @@
   }
 
   body {
-    @apply bg-white font-sans text-ink antialiased;
+    @apply bg-surface font-sans text-ink antialiased;
+  }
+
+  /* Theme badalte waqt rang narmi se badlen (class thodi der ke liye lagti hai, ThemeContext mein) */
+  html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after {
+    transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease, fill 0.35s ease, box-shadow 0.35s ease !important;
+  }
+
+  ::selection {
+    background: rgb(var(--support) / 0.3);
   }
 
   h1, h2, h3, h4 {
@@ -40,14 +142,14 @@
            disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-brand-800 text-white hover:bg-brand-700 active:bg-brand-900;
+    @apply btn bg-brand-800 text-on-brand shadow-sm hover:-translate-y-px hover:bg-brand-700 hover:shadow-card active:translate-y-0 active:bg-brand-900;
   }
   .btn-secondary {
-    @apply btn border border-line bg-white text-ink hover:border-brand-700 hover:text-brand-700;
+    @apply btn border border-line bg-paper text-ink hover:border-brand-700 hover:text-brand-700;
   }
-  /* Orange sirf khaas action ke liye (hero CTA, sale). Text gehra hara taake parha ja sake. */
+  /* Accent (terracotta / dark mein gold) sirf khaas action ke liye (hero CTA, sale). */
   .btn-accent {
-    @apply btn bg-accent-400 text-brand-950 hover:bg-accent-500;
+    @apply btn bg-accent-400 text-on-accent hover:-translate-y-px hover:bg-accent-500 active:translate-y-0;
   }
   .btn-ghost {
     @apply btn text-ink-soft hover:bg-surface hover:text-ink;
@@ -63,7 +165,7 @@
     @apply mb-1.5 block text-sm font-medium text-ink;
   }
   .input {
-    @apply w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink
+    @apply w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-sm text-ink
            placeholder:text-ink-faint transition
            focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20
            disabled:bg-surface disabled:text-ink-faint;
@@ -74,14 +176,14 @@
 
   /* ── Cards ── */
   .card {
-    @apply rounded-xl border border-line bg-white shadow-card;
+    @apply rounded-xl border border-line bg-paper shadow-card;
   }
 
   /* ── Badges ── */
   .badge {
     @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
   }
-  .badge-sale    { @apply badge bg-accent-400 text-brand-950; }
+  .badge-sale    { @apply badge bg-accent-400 text-on-accent; }
   .badge-success { @apply badge bg-brand-100 text-brand-800; }
   .badge-warning { @apply badge bg-amber-100 text-amber-800; }
   .badge-danger  { @apply badge bg-red-100 text-red-700; }
@@ -89,12 +191,43 @@
 
   /* ── Text helpers ── */
   .page-title {
-    @apply text-2xl font-semibold sm:text-3xl;
+    @apply font-display text-2xl font-semibold sm:text-3xl;
   }
   .section-title {
-    @apply text-xl font-semibold sm:text-2xl;
+    @apply font-display text-xl font-semibold sm:text-2xl;
   }
   .link {
     @apply font-medium text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline;
+  }
+}
+
+@layer components {
+  /* Card jo hover par halka uthta hai */
+  .hover-lift {
+    @apply transition duration-300 hover:-translate-y-1 hover:shadow-pop;
+  }
+  /* Page ke andar jo cheez aate waqt halka upar uthti hai */
+  .reveal {
+    @apply animate-fade-up;
+  }
+}
+
+/* Dark theme mein hard-coded red/amber ke halke background bhi gehre ho jayen */
+.dark .bg-red-50, .dark .bg-red-100 { background-color: rgb(120 40 60 / 0.35); }
+.dark .bg-amber-50, .dark .bg-amber-100 { background-color: rgb(120 90 20 / 0.35); }
+.dark .border-red-200 { border-color: rgb(220 90 110 / 0.45); }
+.dark .border-amber-200 { border-color: rgb(230 180 70 / 0.45); }
+.dark .text-red-600, .dark .text-red-700 { color: rgb(255 150 160); }
+.dark .text-amber-700, .dark .text-amber-800, .dark .text-amber-900 { color: rgb(245 205 110); }
+.dark .hover\:bg-red-50:hover { background-color: rgb(120 40 60 / 0.35); }
+.dark .hover\:text-red-600:hover { color: rgb(255 150 160); }
+
+/* Jin logon ne animation kam kar rakhi hai unke liye sab band */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

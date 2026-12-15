@@ -8,6 +8,7 @@ import {
 import { selectUser, logout } from '../../redux/slices/authSlice';
 import { selectTotalQuantity, getCart } from '../../redux/slices/cartSlice';
 import { getAllCategories, selectCategories, selectCatLoading } from '../../redux/slices/categorySlice';
+import ThemeToggle from './ThemeToggle';
 import Logo from './Logo';
 
 // Server sirf yeh sort fields jaanta hai: createdAt, price, name, ratings, stock.
@@ -98,7 +99,7 @@ function Navbar() {
     `text-sm font-medium transition hover:text-brand-700 ${active ? 'text-brand-800' : 'text-ink-soft'}`;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-white">
+    <header className="sticky top-0 z-50 border-b border-line bg-paper">
 
       {/* Announcement bar: sirf wo baatein jo store mein sach mein hain */}
       <div className="bg-brand-800 px-4 py-2 text-center text-xs font-medium text-brand-50">
@@ -172,7 +173,8 @@ function Navbar() {
           />
 
           {/* Right side: cart + account */}
-          <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <div className="ml-auto flex items-center gap-1 md:ml-0 md:gap-2">
+            <ThemeToggle />
             <Link
               to="/cart"
               aria-label={`Cart, ${cartCount} items`}
@@ -180,7 +182,7 @@ function Navbar() {
             >
               <FiShoppingCart size={20} />
               {cartCount > 0 && (
-                <span key={cartCount} className="absolute right-0 top-0 flex h-5 animate-bump motion-reduce:animate-none min-w-[20px] items-center justify-center rounded-full bg-accent-400 px-1 text-xs font-bold text-brand-950">
+                <span key={cartCount} className="absolute right-0 top-0 flex h-5 animate-bump motion-reduce:animate-none min-w-[20px] items-center justify-center rounded-full bg-accent-400 px-1 text-xs font-bold text-on-accent">
                   {cartCount > 99 ? '99+' : cartCount}
                 </span>
               )}
@@ -192,7 +194,7 @@ function Navbar() {
                 <Link
                   to="/profile"
                   aria-label="Profile"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-800 text-sm font-semibold text-white md:hidden"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-800 text-sm font-semibold text-on-brand md:hidden"
                 >
                   {initial}
                 </Link>
@@ -203,7 +205,7 @@ function Navbar() {
                     type="button"
                     aria-haspopup="true"
                     aria-label="Account menu"
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-800 text-sm font-semibold text-white transition hover:bg-brand-700"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-800 text-sm font-semibold text-on-brand transition hover:bg-brand-700"
                   >
                     {initial}
                   </button>
@@ -307,7 +309,7 @@ function Navbar() {
 
       {/* Mobile drawer */}
       {menuOpen && (
-        <nav className="border-t border-line bg-white px-4 py-3 shadow-pop lg:hidden" aria-label="Mobile">
+        <nav className="border-t border-line bg-paper px-4 py-3 shadow-pop lg:hidden" aria-label="Mobile">
           <div className="flex flex-col">
             <Link to="/shop" onClick={closeMenu} className="rounded-lg px-3 py-3 text-base font-medium text-ink hover:bg-surface">
               Shop

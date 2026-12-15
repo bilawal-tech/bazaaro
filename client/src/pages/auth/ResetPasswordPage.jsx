@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import AuthShell from '../../components/common/AuthShell';
 import API from '../../services/api';
+import PasswordInput from '../../components/common/PasswordInput';
 
 function ResetPasswordPage() {
   const { token } = useParams();
@@ -42,9 +43,8 @@ function ResetPasswordPage() {
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         <div>
           <label htmlFor="password" className="label">New password</label>
-          <input
+          <PasswordInput
             id="password"
-            type="password"
             autoComplete="new-password"
             placeholder="At least 6 characters"
             className={`input ${errors.password ? 'border-red-400' : ''}`}
@@ -55,9 +55,8 @@ function ResetPasswordPage() {
 
         <div>
           <label htmlFor="confirmPassword" className="label">Confirm new password</label>
-          <input
+          <PasswordInput
             id="confirmPassword"
-            type="password"
             autoComplete="new-password"
             placeholder="Repeat your password"
             className={`input ${errors.confirmPassword ? 'border-red-400' : ''}`}

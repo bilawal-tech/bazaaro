@@ -115,7 +115,7 @@ function ShopPage() {
                 onClick={() => handleFilterChange('category', cat._id)}
                 className={`truncate rounded-lg px-3 py-2 text-left text-sm transition ${
                   active
-                    ? 'bg-brand-800 font-medium text-white'
+                    ? 'bg-brand-800 font-medium text-on-brand'
                     : 'text-ink-soft hover:bg-surface hover:text-ink'
                 }`}
               >
@@ -157,7 +157,7 @@ function ShopPage() {
   );
 
   return (
-    <div className="bg-white">
+    <div>
       <div className="container-page py-8">
 
         {/* Header */}

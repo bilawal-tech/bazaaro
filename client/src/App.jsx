@@ -12,6 +12,11 @@ import Toast from "./components/common/Toast";
 import ScrollToTop from "./components/common/ScrollToTop";
 import PageViewTracker from "./components/common/PageViewTracker";
 import ProtectedRoute from "./components/common/ProtectedRoute";
+import TopProgress from "./components/common/TopProgress";
+import BackToTop from "./components/common/BackToTop";
+import CookieBanner from "./components/common/CookieBanner";
+import ContactButton from "./components/common/ContactButton";
+import { ThemeProvider } from "./theme/ThemeContext";
 
 //pages
 import HomePage from "./pages/shop/HomePage";
@@ -45,22 +50,24 @@ function App() {
       toastOptions={{
         duration: 3000,
         style: {
-          background: '#fff',
-          color: '#14221B',
-          border: '1px solid #E3E9E5',
+          background: 'rgb(var(--paper))',
+          color: 'rgb(var(--ink))',
+          border: '1px solid rgb(var(--line))',
           borderRadius: '12px',
-          boxShadow: '0 8px 24px rgba(20, 34, 27, 0.12)',
+          boxShadow: '0 8px 24px rgb(var(--shadow) / 0.16)',
           fontSize: '14px',
           fontWeight: 500,
           padding: '12px 14px',
           maxWidth: '360px',
         },
-        success: { iconTheme: { primary: '#2D6A4F', secondary: '#fff' } },
+        success: { iconTheme: { primary: 'rgb(var(--brand-800))', secondary: 'rgb(var(--on-brand))' } },
         error:   { iconTheme: { primary: '#DC2626', secondary: '#fff' }, duration: 4000 },
       }}
     />
       <BrowserRouter>
+       <ThemeProvider>
         {/* layout: navbar, toasts */}
+        <TopProgress />
         <ScrollToTop />
         <PageViewTracker />
         <Toast />
@@ -117,6 +124,10 @@ function App() {
           </Routes>
         </main>
         <Footer/>
+        <BackToTop />
+        <ContactButton />
+        <CookieBanner />
+       </ThemeProvider>
       </BrowserRouter>
     </>
   );

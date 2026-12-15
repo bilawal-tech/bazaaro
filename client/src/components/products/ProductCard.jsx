@@ -84,8 +84,8 @@ function ProductCard({ product }) {
         )}
 
         {outOfStock && (
-          <div className="absolute inset-0 flex items-center justify-center bg-white/70">
-            <span className="badge bg-ink text-white">Out of stock</span>
+          <div className="absolute inset-0 flex items-center justify-center bg-paper/70">
+            <span className="badge bg-ink text-paper">Out of stock</span>
           </div>
         )}
       </Link>

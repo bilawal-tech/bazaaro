@@ -8,6 +8,7 @@ import {
   updateProfile,
   selectUser,
 } from '../../redux/slices/authSlice';
+import PasswordInput from '../../components/common/PasswordInput';
 
 const inputClass = (hasError) => `input ${hasError ? 'border-red-400' : ''}`;
 
@@ -132,9 +133,8 @@ function ProfilePage() {
 
             <div>
               <label htmlFor="currentPassword" className="label">Current password</label>
-              <input
+              <PasswordInput
                 id="currentPassword"
-                type="password"
                 autoComplete="current-password"
                 className={inputClass(errors.currentPassword)}
                 {...register('currentPassword', {
@@ -146,9 +146,8 @@ function ProfilePage() {
 
             <div>
               <label htmlFor="newPassword" className="label">New password</label>
-              <input
+              <PasswordInput
                 id="newPassword"
-                type="password"
                 autoComplete="new-password"
                 className={inputClass(errors.newPassword)}
                 {...register('newPassword', { minLength: { value: 6, message: 'Use at least 6 characters' } })}
@@ -158,9 +157,8 @@ function ProfilePage() {
 
             <div>
               <label htmlFor="confirmPassword" className="label">Confirm new password</label>
-              <input
+              <PasswordInput
                 id="confirmPassword"
-                type="password"
                 autoComplete="new-password"
                 className={inputClass(errors.confirmPassword)}
                 {...register('confirmPassword', {

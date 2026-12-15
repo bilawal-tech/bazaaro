@@ -24,7 +24,7 @@ function DeliveryStatus({ delivery }) {
     <section
       aria-label="Delivery"
       className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm ${
-        isFailed ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-brand-100 bg-white text-ink'
+        isFailed ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-brand-100 bg-paper text-ink'
       }`}
     >
       <p className="flex items-center gap-2 font-medium">

@@ -10,6 +10,7 @@ import {
   selectLoading,
   selectError,
 } from '../../redux/slices/authSlice';
+import PasswordInput from '../../components/common/PasswordInput';
 
 function LoginPage() {
   const dispatch  = useDispatch();
@@ -74,9 +75,8 @@ function LoginPage() {
             <label htmlFor="password" className="label">Password</label>
             <Link to="/forgot-password" className="link text-sm">Forgot password?</Link>
           </div>
-          <input
+          <PasswordInput
             id="password"
-            type="password"
             autoComplete="current-password"
             placeholder="Your password"
             className={`input ${errors.password ? 'border-red-400' : ''}`}
