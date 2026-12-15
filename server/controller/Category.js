@@ -2,6 +2,17 @@ const mongoose = require('mongoose');
 const Category = require('../models/Category');
 const Product = require('../models/Product'); 
 const slugify = require('slugify');
+const { THEMES } = require('../utils/departments');
+
+// Admin se aane wale department fields ko saaf karo (galat theme ya sortOrder ignore)
+function departmentFields(body) {
+    const out = {};
+    if (typeof body.tagline === 'string') out.tagline = body.tagline.trim().slice(0, 120);
+    if (THEMES.includes(body.theme)) out.theme = body.theme;
+    if (body.sortOrder !== undefined && Number.isFinite(Number(body.sortOrder))) out.sortOrder = Number(body.sortOrder);
+    if (typeof body.isDepartment === 'boolean') out.isDepartment = body.isDepartment;
+    return out;
+}
 
 // ── Create Category ───────────────────────────
 async function createCategory(req, res) {
@@ -16,7 +27,7 @@ async function createCategory(req, res) {
         // ✅ Bug Fixed: Category banate waqt slug bhi generate karke bhej rahe hain
         const slug = slugify(name, { lower: true, strict: true });
 
-        const category = await Category.create({ name, slug, description, image });
+        const category = await Category.create({ name, slug, description, image, ...departmentFields(req.body) });
         
         console.log(category);
         res.status(201).json({ message: 'Category created successfully', category });
@@ -28,7 +39,7 @@ async function createCategory(req, res) {
 // ── Get All Categories ────────────────────────
 async function getAllCategories(req, res) {
     try {
-        const AllCategories = await Category.find({});
+        const AllCategories = await Category.find({}).sort({ sortOrder: 1, name: 1 });
         res.status(200).json({
             message: 'All Categories',
             total: AllCategories.length,
@@ -85,6 +96,7 @@ async function updateCategory(req, res) {
         
         if (description) category.description = description;
         if (image)       category.image = image;
+        category.set(departmentFields(req.body));
  
         await category.save();
         

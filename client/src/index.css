@@ -44,6 +44,7 @@
   --on-accent: 255 255 255;
 
   --support: 196  80  56;      /* terracotta */
+  --support-soft: 249 224 216; /* support ka halka rang (banners ka background) */
   --touch:   201 150  64;      /* ochre touch */
 
   --footer-bg:   0  38  96;
@@ -88,6 +89,7 @@
   --on-accent:   24  21  56;
 
   --support: 172 225 175;      /* celadon */
+  --support-soft: 44 74 94;
   --touch:   230 184  74;      /* gold */
 
   --footer-bg:  15  13  38;
@@ -231,3 +233,32 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Department theme: department page par sirf support rang badalta hai (poori site nahi).
+   Page ke upar wrapper par data-dept="men" lagao. */
+[data-dept='men'] { --support: 40 80 140; --support-soft: 222 232 246; }
+.dark [data-dept='men'] { --support: 140 180 240; --support-soft: 38 52 100; }
+[data-dept='women'] { --support: 190 60 105; --support-soft: 249 222 232; }
+.dark [data-dept='women'] { --support: 245 150 185; --support-soft: 78 40 80; }
+[data-dept='kids'] { --support: 226 140 20; --support-soft: 254 236 200; }
+.dark [data-dept='kids'] { --support: 250 190 90; --support-soft: 78 62 48; }
+[data-dept='electronics'] { --support: 0 128 150; --support-soft: 208 240 246; }
+.dark [data-dept='electronics'] { --support: 110 215 230; --support-soft: 28 64 84; }
+[data-dept='grocery'] { --support: 62 140 66; --support-soft: 218 240 216; }
+.dark [data-dept='grocery'] { --support: 150 215 150; --support-soft: 34 70 66; }
+[data-dept='skincare'] { --support: 196 112 100; --support-soft: 250 228 222; }
+.dark [data-dept='skincare'] { --support: 240 170 160; --support-soft: 76 48 72; }
+[data-dept='baby'] { --support: 96 150 205; --support-soft: 216 232 248; }
+.dark [data-dept='baby'] { --support: 150 195 240; --support-soft: 40 58 100; }
+[data-dept='hair'] { --support: 140 66 130; --support-soft: 240 222 240; }
+.dark [data-dept='hair'] { --support: 210 150 205; --support-soft: 66 40 84; }
+[data-dept='medicine'] { --support: 16 128 116; --support-soft: 208 240 236; }
+.dark [data-dept='medicine'] { --support: 110 215 200; --support-soft: 28 68 78; }
+[data-dept='home'] { --support: 176 120 50; --support-soft: 246 232 208; }
+.dark [data-dept='home'] { --support: 225 180 100; --support-soft: 70 58 50; }
+[data-dept='fitness'] { --support: 210 70 40; --support-soft: 252 226 214; }
+.dark [data-dept='fitness'] { --support: 250 140 100; --support-soft: 76 44 56; }
+[data-dept='toys'] { --support: 150 80 200; --support-soft: 236 224 248; }
+.dark [data-dept='toys'] { --support: 195 150 240; --support-soft: 58 44 100; }
+[data-dept='shoes'] { --support: 60 90 90; --support-soft: 220 236 232; }
+.dark [data-dept='shoes'] { --support: 140 200 190; --support-soft: 32 62 76; }

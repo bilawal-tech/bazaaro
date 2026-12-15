@@ -21,3 +21,9 @@ so components never hard-code a hex value and both themes work automatically.
 - Cookie banner: "Essential only" stops the page-view events (`utils/consent.js`).
 - Contact button reads `VITE_SUPPORT_EMAIL`, `VITE_SUPPORT_PHONE`, `VITE_SUPPORT_WHATSAPP` from `client/.env`.
 - Animations respect `prefers-reduced-motion`.
+
+## Departments
+- 14 departments are Categories with `isDepartment: true` (see `server/utils/departments.js`).
+  Create/update them in the database with `node scripts/seedDepartments.js` (run from `server/`, `--dry` to preview; safe to rerun).
+- Pictures: `client/public/images/departments/<slug>.jpg` (see the README there). Missing picture = coloured circle with icon.
+- Per-department theme: wrap a page in `data-dept="<theme>"` and `bg-support`, `text-support`, `bg-support-soft` follow that department.

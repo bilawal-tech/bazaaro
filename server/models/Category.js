@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const slugify = require('slugify');
+const { THEMES } = require('../utils/departments');
 
 const CategorySchema = new mongoose.Schema(
   {
@@ -22,6 +23,11 @@ const CategorySchema = new mongoose.Schema(
       type: String,
       default: 'uploads/default_category.png',
     },
+    // Department fields (home page circles, department page theme, order)
+    isDepartment: { type: Boolean, default: false },
+    tagline: { type: String, trim: true },
+    theme: { type: String, enum: THEMES, default: 'default' },
+    sortOrder: { type: Number, default: 100 },
   },
   { timestamps: true }
 );

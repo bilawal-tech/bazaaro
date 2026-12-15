@@ -96,6 +96,7 @@ export default {
         surface:   'rgb(var(--surface) / <alpha-value>)',
         paper:     'rgb(var(--paper) / <alpha-value>)',
         support:   'rgb(var(--support) / <alpha-value>)',
+        'support-soft': 'rgb(var(--support-soft) / <alpha-value>)',
         touch:     'rgb(var(--touch) / <alpha-value>)',
         'on-brand':  'rgb(var(--on-brand) / <alpha-value>)',
         'on-accent': 'rgb(var(--on-accent) / <alpha-value>)',
