@@ -37,3 +37,8 @@ so components never hard-code a hex value and both themes work automatically.
 - Cart: free-delivery progress bar, confirm dialog before "Clear cart", suggestions row.
 - Login / Register / Password pages share `AuthShell` (side panel on large screens). Register shows a password strength bar.
 - Navbar search (`SearchBox`): suggestions for departments and products while typing, keyboard Up/Down/Enter/Esc.
+
+## Checkout, orders, profile, 404
+- Checkout pre-fills the address from the profile and asks for confirmation before placing the order.
+- After an order is placed the Orders page shows an "Order placed" success box (passed through router state, dismissible).
+- Profile has a header with initials and member-since date, and a password strength bar. The 404 page offers search and department links.

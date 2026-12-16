@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
+import { FiDollarSign, FiCreditCard, FiClock } from 'react-icons/fi';
 import {
   getCart,
   selectCartItems,
@@ -18,6 +18,8 @@ import {
 import { selectUser } from '../../redux/slices/authSlice';
 import CheckoutSteps from '../../components/common/CheckoutSteps';
 import Spinner from '../../components/common/Spinner';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { getImageUrl } from '../../utils/imageUrl';
 
 // COD aur card (Stripe) chalte hain. Stripe Pakistan ke local methods
 // (JazzCash, Easypaisa, bank transfer) support nahi karta, is liye woh abhi band hain.
@@ -48,9 +50,16 @@ function CheckoutPage() {
     defaultValues: {
       fullName: user?.user?.name  || user?.name || '',
       phone:    user?.user?.phone || user?.phone || '',
+      // Profile mein default address ho to khud bhar do
+      street:   user?.user?.address?.street || user?.address?.street || '',
+      city:     user?.user?.address?.city   || user?.address?.city   || '',
+      zip:      user?.user?.address?.zip    || user?.address?.zip    || '',
       orderNote: ''
     }
   });
+
+  // Form bhar kar button dabane par pehle confirm popup aata hai
+  const [pendingData, setPendingData] = useState(null);
 
   const paymentMethod = useWatch({ control, name: 'PaymentMethod', defaultValue: 'COD' });
 
@@ -82,8 +91,7 @@ function CheckoutPage() {
         // Card order: pehle paisa, phir order confirm
         navigate(`/pay/${placedOrder._id}`, { replace: true });
       } else {
-        toast.success('Order placed');
-        navigate('/orders');
+        navigate('/orders', { state: { placed: placedOrder?._id } });
       }
     }
   }, [success, placedOrder, dispatch, navigate]);
@@ -94,6 +102,7 @@ function CheckoutPage() {
 
   // ── Submit Data aligned with your Model ────
   const onSubmit = (data) => {
+    setPendingData(null);
     const formattedOrderItems = items.map(item => ({
       product: item.productId?._id || item.product || item._id,
       name:    item.name || item.productId?.name,
@@ -143,7 +152,7 @@ function CheckoutPage() {
 
         <h1 className="page-title mb-6">Checkout</h1>
 
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form onSubmit={handleSubmit((data) => setPendingData(data))}>
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
 
             {/* Left: address + payment */}
@@ -191,9 +200,14 @@ function CheckoutPage() {
                         {...register('PaymentMethod', { required: true })}
                         className="mt-0.5 h-4 w-4 accent-brand-800"
                       />
-                      <span>
+                      <span className="flex min-w-0 flex-1 items-start gap-3">
+                       <span className="mt-0.5 shrink-0 text-support">
+                         {method.value === 'COD' ? <FiDollarSign size={18} /> : method.value === 'Credit Card' ? <FiCreditCard size={18} /> : <FiClock size={18} />}
+                       </span>
+                       <span>
                         <span className="block text-sm font-medium text-ink">{method.label}</span>
                         <span className="block text-xs text-ink-soft">{method.hint}</span>
+                       </span>
                       </span>
                     </label>
                   ))}
@@ -208,7 +222,13 @@ function CheckoutPage() {
 
                 <ul className="mb-4 max-h-56 space-y-3 overflow-y-auto pr-1">
                   {items.map((item) => (
-                    <li key={item._id} className="flex justify-between gap-2 text-sm">
+                    <li key={item._id} className="flex items-center gap-2 text-sm">
+                      <img
+                        src={getImageUrl(item.image || item.productId?.image || item.productId?.images?.[0])}
+                        alt=""
+                        className="h-10 w-10 shrink-0 rounded-md border border-line bg-surface object-cover"
+                        onError={(e) => { e.target.onerror = null; e.target.src = '/placeholder.png'; }}
+                      />
                       {/* Naam lamba ho to naam kate, "× quantity" hamesha dikhe */}
                       <span className="min-w-0 flex-1 truncate text-ink-soft">
                         {item.name || item.productId?.name}
@@ -246,6 +266,20 @@ function CheckoutPage() {
           </div>
         </form>
       </div>
+
+      <ConfirmDialog
+        open={!!pendingData}
+        title={paymentMethod === 'Credit Card' ? 'Continue to payment?' : 'Place this order?'}
+        message={
+          paymentMethod === 'Credit Card'
+            ? `Your total is Rs. ${grandTotal.toLocaleString()}. You will pay by card on the next step.`
+            : `Your total is Rs. ${grandTotal.toLocaleString()}. You will pay cash when the order arrives.`
+        }
+        confirmLabel={paymentMethod === 'Credit Card' ? 'Continue' : 'Place order'}
+        cancelLabel="Edit details"
+        onConfirm={() => onSubmit(pendingData)}
+        onClose={() => setPendingData(null)}
+      />
     </div>
   );
 }

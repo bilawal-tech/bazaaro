@@ -9,6 +9,8 @@ import {
   selectUser,
 } from '../../redux/slices/authSlice';
 import PasswordInput from '../../components/common/PasswordInput';
+import PasswordStrength from '../../components/common/PasswordStrength';
+import { formatDate } from '../../utils/formatDate';
 
 const inputClass = (hasError) => `input ${hasError ? 'border-red-400' : ''}`;
 
@@ -22,6 +24,7 @@ function ProfilePage() {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm({
     defaultValues: {
@@ -70,15 +73,24 @@ function ProfilePage() {
     if (!res.error) toast.success('Profile updated');
   };
 
+  const newPassword = watch('newPassword');
+
   if (!profile) return null;
 
   return (
     <div className="bg-surface">
       <div className="container-page max-w-2xl py-8 sm:py-12">
 
-        <div className="mb-6">
-          <h1 className="page-title">My profile</h1>
-          <p className="mt-1 text-sm text-ink-soft">Manage your details and password</p>
+        <div className="mb-6 flex animate-fade-up items-center gap-4 rounded-2xl bg-support-soft p-5 sm:p-6">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-800 font-display text-2xl font-semibold text-on-brand shadow-card">
+            {(profile.name?.[0] || 'U').toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <h1 className="page-title truncate">{profile.name || 'My profile'}</h1>
+            <p className="mt-0.5 truncate text-sm text-ink-soft">
+              {profile.email}{profile.createdAt && <> · Member since {formatDate(profile.createdAt)}</>}
+            </p>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
@@ -152,6 +164,7 @@ function ProfilePage() {
                 className={inputClass(errors.newPassword)}
                 {...register('newPassword', { minLength: { value: 6, message: 'Use at least 6 characters' } })}
               />
+              <PasswordStrength password={newPassword} />
               {errors.newPassword && <p className="field-error">{errors.newPassword.message}</p>}
             </div>
 

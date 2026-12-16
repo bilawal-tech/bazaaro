@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   getMyOrders,
@@ -14,7 +14,8 @@ import EmptyState from '../../components/common/EmptyState';
 import OrderStatusBadge from '../../components/common/OrderStatusBadge';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import Pagination from '../../components/common/Pagination';
-import { FiPackage } from 'react-icons/fi';
+import { FiPackage, FiClock, FiCheck, FiX } from 'react-icons/fi';
+import { formatDate } from '../../utils/formatDate';
 import { getImageUrl } from '../../utils/imageUrl';
 
 function OrderHistoryPage() {
@@ -25,6 +26,10 @@ function OrderHistoryPage() {
   const currentPage = useSelector(selectCurrentPage);
 
   const [page, setPage] = useState(1);
+  // Checkout se aaye to "Order placed" ka success box dikhao (dismiss ho sakta hai)
+  const location = useLocation();
+  const placedId = location.state?.placed;
+  const [dismissed, setDismissed] = useState(false);
   
   // Cancel confirm popup ki state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -77,9 +82,27 @@ function OrderHistoryPage() {
           <p className="mt-1 text-sm text-ink-soft">Track and manage your purchases</p>
         </div>
 
+        {placedId && !dismissed && (
+          <div role="status" className="relative mb-6 flex animate-fade-up items-start gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-5">
+            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-800 text-on-brand">
+              <span className="absolute inset-0 animate-ring-out rounded-full bg-brand-300/50" aria-hidden="true" />
+              <FiCheck size={22} className="relative" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-ink">Order placed</p>
+              <p className="mt-0.5 text-sm text-ink-soft">
+                Thank you! Your order <span className="font-medium text-ink">#{String(placedId).slice(-8).toUpperCase()}</span> is being prepared. You can follow it below.
+              </p>
+            </div>
+            <button type="button" onClick={() => setDismissed(true)} aria-label="Dismiss" className="rounded-md p-1 text-ink-faint hover:bg-paper hover:text-ink">
+              <FiX size={18} />
+            </button>
+          </div>
+        )}
+
         <div className="flex flex-col gap-5">
-          {orders.map((order) => (
-            <article key={order._id} className="card overflow-hidden">
+          {orders.map((order, i) => (
+            <article key={order._id} style={{ animationDelay: `${i * 60}ms` }} className="card hover-lift reveal overflow-hidden">
 
               {/* Header */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-5 py-4">
@@ -94,6 +117,12 @@ function OrderHistoryPage() {
                       {new Date(order.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
                     </dd>
                   </div>
+                  {order.updatedAt && order.updatedAt !== order.createdAt && (
+                    <div>
+                      <dt className="text-xs text-ink-faint">Last updated</dt>
+                      <dd className="flex items-center gap-1 text-sm text-ink"><FiClock size={12} /> {formatDate(order.updatedAt)}</dd>
+                    </div>
+                  )}
                   <div>
                     <dt className="text-xs text-ink-faint">Total</dt>
                     <dd className="text-sm font-semibold text-ink">Rs. {order.totalPrice.toLocaleString()}</dd>
