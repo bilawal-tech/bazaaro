@@ -4,8 +4,16 @@ import { FiChevronLeft, FiChevronRight, FiArrowRight } from 'react-icons/fi';
 import { HERO_SLIDES } from '../../config/heroSlides';
 import { lookFor, heroImagePath } from '../../config/departments';
 
+// Har banner mein text ki jagah alag hai (config/heroSlides.js mein align).
 // 4 banners ka slider: har banner ka apna text aur button (us department par). 6 second par khud badalta hai,
 // mouse upar ho ya tab chhupa ho to ruk jata hai. Left/right arrow keys aur dots se bhi chalta hai.
+const ALIGN = {
+  left:   'max-w-xl items-start justify-center text-left',
+  right:  'ml-auto max-w-xl items-end justify-center text-right',
+  center: 'mx-auto max-w-2xl items-center justify-center text-center',
+  bottom: 'max-w-xl items-start justify-end pb-14 text-left sm:pb-16',
+};
+
 function HeroBanners({ categories = [] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -66,8 +74,13 @@ function HeroBanners({ categories = [] }) {
                     className="absolute inset-0 h-full w-full object-cover opacity-45"
                   />
                 )}
-                <Icon aria-hidden="true" className="absolute -bottom-10 -right-6 h-64 w-64 text-white/10 sm:h-80 sm:w-80" />
-                <div className="relative flex h-full min-h-[300px] max-w-xl flex-col items-start justify-center gap-4 px-6 py-10 sm:min-h-[380px] sm:px-12">
+                <Icon
+                  aria-hidden="true"
+                  className={`absolute -bottom-10 h-64 w-64 text-white/10 sm:h-80 sm:w-80 ${
+                    s.align === 'right' ? '-left-6' : s.align === 'center' ? 'left-1/2 -translate-x-1/2 opacity-60' : '-right-6'
+                  }`}
+                />
+                <div className={`relative flex h-full min-h-[300px] flex-col gap-4 px-6 py-10 sm:min-h-[380px] sm:px-12 ${ALIGN[s.align || 'left']}`}>
                   <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold uppercase tracking-wider backdrop-blur-sm">
                     {s.kicker}
                   </span>

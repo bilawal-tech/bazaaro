@@ -1,9 +1,9 @@
 // Home ke 4 hero banners. slug = department ka slug (button usi department par le jata hai).
-// Text yahan badlo. Wide picture (optional): public/images/departments/hero-<slug>.jpg
+// align = text ki jagah: left, right, center ya bottom (neeche-left). Text yahan badlo. Wide picture (optional): public/images/departments/hero-<slug>.jpg
 export const HERO_SLIDES = [
-  { slug: 'men-wear',               kicker: 'Men',         title: 'Dress sharp, spend smart',     text: 'Shirts, pants and everyday basics for him.',        cta: 'Shop men' },
-  { slug: 'women-wear',             kicker: 'Women',       title: 'Fresh looks, every day',        text: 'Find outfits you will love, delivered to your door.', cta: 'Shop women' },
-  { slug: 'phones-and-electronics', kicker: 'Electronics', title: 'Phones, gadgets and more',      text: 'Accessories and electronics at fair prices.',        cta: 'Shop electronics' },
+  { slug: 'men-wear',               align: 'left',   kicker: 'Men',         title: 'Dress sharp, spend smart',     text: 'Shirts, pants and everyday basics for him.',        cta: 'Shop men' },
+  { slug: 'women-wear',             align: 'right',  kicker: 'Women',       title: 'Fresh looks, every day',        text: 'Find outfits you will love, delivered to your door.', cta: 'Shop women' },
+  { slug: 'phones-and-electronics', align: 'center', kicker: 'Electronics', title: 'Phones, gadgets and more',      text: 'Accessories and electronics at fair prices.',        cta: 'Shop electronics' },
   { slug: 'grocery',                kicker: 'Grocery',     title: 'Daily essentials, delivered',   text: 'Stock up your kitchen and pay cash on delivery.',    cta: 'Shop grocery' },
 ];
 

@@ -19,6 +19,9 @@ import { ProductGridSkeleton } from '../../components/common/Skeleton';
 import EmptyState from '../../components/common/EmptyState';
 import { SHOP_GRID } from '../../components/products/productGrid';
 import Pagination  from '../../components/common/Pagination';
+import DepartmentImage from '../../components/common/DepartmentImage';
+import ShopDealBanner from '../../components/shop/ShopDealBanner';
+import { lookFor } from '../../config/departments';
 
 const DEFAULT_FILTERS = {
   search: '', category: '', minPrice: '', maxPrice: '', sort: '-createdAt', page: 1, limit: 12,
@@ -84,6 +87,19 @@ function ShopPage() {
 
   const resetFilters = () => setFilters(DEFAULT_FILTERS);
 
+  const departments = (() => {
+    const deps = categories.filter((c) => c.isDepartment);
+    return deps.length > 0 ? deps : categories;
+  })();
+  const activeCategory = categories.find((c) => c._id === filters.category);
+
+  const chip = (active) =>
+    `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium transition ${
+      active
+        ? 'bg-brand-800 text-on-brand shadow-card'
+        : 'border border-line bg-paper text-ink-soft hover:border-brand-700 hover:text-brand-700'
+    }`;
+
   const activeFilterCount =
     (filters.search ? 1 : 0) + (filters.category ? 1 : 0) +
     (filters.minPrice ? 1 : 0) + (filters.maxPrice ? 1 : 0);
@@ -101,29 +117,6 @@ function ShopPage() {
           placeholder="Search products"
           className="input"
         />
-      </div>
-
-      <div>
-        <p className="label">Category</p>
-        <div className="flex max-h-56 flex-col gap-0.5 overflow-y-auto">
-          {[{ _id: '', name: 'All categories' }, ...categories].map((cat) => {
-            const active = filters.category === cat._id;
-            return (
-              <button
-                key={cat._id || 'all'}
-                type="button"
-                onClick={() => handleFilterChange('category', cat._id)}
-                className={`truncate rounded-lg px-3 py-2 text-left text-sm transition ${
-                  active
-                    ? 'bg-brand-800 font-medium text-on-brand'
-                    : 'text-ink-soft hover:bg-surface hover:text-ink'
-                }`}
-              >
-                {cat.name}
-              </button>
-            );
-          })}
-        </div>
       </div>
 
       <div>
@@ -157,14 +150,49 @@ function ShopPage() {
   );
 
   return (
-    <div>
+    <div data-dept={activeCategory?.theme || 'default'}>
       <div className="container-page py-8">
 
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="page-title">All products</h1>
-          <p className="mt-1 text-sm text-ink-soft">{total} products</p>
-        </div>
+        {/* Header: department chuni ho to uska naam, rang aur tagline */}
+        <header className="mb-6 animate-fade-up overflow-hidden rounded-2xl bg-support-soft p-5 sm:p-7">
+          <div className="flex items-center gap-4">
+            {activeCategory ? (
+              <DepartmentImage dept={activeCategory} className="h-16 w-16 sm:h-20 sm:w-20" iconSize={30} />
+            ) : (
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-paper text-support shadow-card sm:h-20 sm:w-20">
+                <FiPackage size={28} />
+              </span>
+            )}
+            <div className="min-w-0">
+              <h1 className="page-title">{activeCategory ? activeCategory.name : 'All products'}</h1>
+              <p className="mt-1 text-sm text-ink-soft">
+                {activeCategory?.tagline || 'Everything in the store, newest first.'}
+                <span className="font-medium text-ink"> · {total} {total === 1 ? 'product' : 'products'}</span>
+              </p>
+            </div>
+          </div>
+
+          {/* Department chips */}
+          {departments.length > 0 && (
+            <ul className="-mx-1 mt-5 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" aria-label="Departments">
+              <li>
+                <button type="button" onClick={() => handleFilterChange('category', '')} className={chip(!filters.category)}>All</button>
+              </li>
+              {departments.map((d) => {
+                const { icon: Icon } = lookFor(d.slug);
+                return (
+                  <li key={d._id}>
+                    <button type="button" onClick={() => handleFilterChange('category', d._id)} className={chip(filters.category === d._id)}>
+                      <Icon size={15} /> {d.name}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </header>
+
+        <ShopDealBanner />
 
         <div className="flex gap-8">
 
@@ -219,7 +247,7 @@ function ShopPage() {
             {!loaded || loading ? (
               <ProductGridSkeleton count={filters.limit || 12} className={SHOP_GRID} />
             ) : products.length > 0 ? (
-              <div className={SHOP_GRID}>
+              <div className={`${SHOP_GRID} animate-fade-in`}>
                 {products.map(product => (
                   <ProductCard key={product._id} product={product} />
                 ))}
