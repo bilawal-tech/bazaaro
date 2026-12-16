@@ -31,3 +31,9 @@ so components never hard-code a hex value and both themes work automatically.
 ## Department page and demo products
 - `/department/<slug>`: header, brand slider (brands come from the products' `brand` field), sort, products. Brand is kept in the URL (`?brand=Oppo`).
 - Demo products for every department: `node scripts/seedDemoProducts.js` (run from `server/`; `--dry` to preview, `--remove` deletes only the products it made).
+
+## Product page, cart, auth, search
+- Product page: breadcrumb to the department, "Added to cart" state with a View cart link, low-stock note, related products (same brand and department), last updated date.
+- Cart: free-delivery progress bar, confirm dialog before "Clear cart", suggestions row.
+- Login / Register / Password pages share `AuthShell` (side panel on large screens). Register shows a password strength bar.
+- Navbar search (`SearchBox`): suggestions for departments and products while typing, keyboard Up/Down/Enter/Esc.

@@ -15,6 +15,7 @@ import {
   clearSuccess,
 } from '../../redux/slices/authSlice';
 import PasswordInput from '../../components/common/PasswordInput';
+import PasswordStrength from '../../components/common/PasswordStrength';
 
 function RegisterPage() {
   const dispatch = useDispatch();
@@ -131,6 +132,7 @@ function RegisterPage() {
             className={inputClass('password')}
             {...register('password', { required: 'Password is required', minLength: { value: 6, message: 'Use at least 6 characters' } })}
           />
+          <PasswordStrength password={password} />
           {errors.password && <p className="field-error">{errors.password.message}</p>}
         </div>
 

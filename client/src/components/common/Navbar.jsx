@@ -2,13 +2,14 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { useState, useEffect } from 'react';
 import {
-  FiShoppingCart, FiMenu, FiX, FiSearch, FiChevronDown,
+  FiShoppingCart, FiMenu, FiX, FiChevronDown,
   FiShield, FiUser, FiPackage, FiLogOut, FiTruck,
 } from 'react-icons/fi';
 import { selectUser, logout } from '../../redux/slices/authSlice';
 import { selectTotalQuantity, getCart } from '../../redux/slices/cartSlice';
 import { getAllCategories, selectCategories, selectCatLoading } from '../../redux/slices/categorySlice';
 import ThemeToggle from './ThemeToggle';
+import SearchBox from './SearchBox';
 import Logo from './Logo';
 
 // Server sirf yeh sort fields jaanta hai: createdAt, price, name, ratings, stock.
@@ -22,26 +23,6 @@ const adminLinks = [
   { label: 'Users',     to: '/admin/users' },
   { label: 'Riders',    to: '/admin/riders' },
 ];
-
-function SearchForm({ value, onChange, onSubmit, placeholder, className = '' }) {
-  return (
-    <form onSubmit={onSubmit} role="search" className={`relative ${className}`}>
-      <FiSearch
-        size={16}
-        aria-hidden="true"
-        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint"
-      />
-      <input
-        type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        aria-label="Search products"
-        className="input pl-9"
-      />
-    </form>
-  );
-}
 
 function Navbar() {
   const dispatch  = useDispatch();
@@ -164,10 +145,12 @@ function Navbar() {
           </nav>
 
           {/* Desktop search */}
-          <SearchForm
+          <SearchBox
             value={searchVal}
             onChange={setSearchVal}
             onSubmit={handleSearch}
+          onNavigate={closeMenu}
+            onNavigate={closeMenu}
             placeholder="Search products"
             className="mx-auto hidden w-full max-w-md md:block"
           />
@@ -299,7 +282,7 @@ function Navbar() {
 
       {/* Mobile search */}
       <div className="border-t border-line px-4 py-2.5 md:hidden">
-        <SearchForm
+        <SearchBox
           value={searchVal}
           onChange={setSearchVal}
           onSubmit={handleSearch}
