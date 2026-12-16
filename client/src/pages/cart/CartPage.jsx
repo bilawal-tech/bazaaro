@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
-import { FiMinus, FiPlus, FiTrash2, FiShoppingCart } from 'react-icons/fi';
+import { FiMinus, FiPlus, FiTrash2, FiShoppingCart, FiTruck, FiCheck } from 'react-icons/fi';
 import {
   getCart,
   updateCartItem,
@@ -18,6 +18,8 @@ import { selectUser } from '../../redux/slices/authSlice';
 import { CartSkeleton } from '../../components/common/Skeleton';
 import EmptyState from '../../components/common/EmptyState';
 import CheckoutSteps from '../../components/common/CheckoutSteps';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import RelatedProducts from '../../components/products/RelatedProducts';
 
 function CartPage() {
   const dispatch       = useDispatch();
@@ -36,6 +38,7 @@ function CartPage() {
 
   // Pehli load ke baad hi "cart khali hai" dikhao. Quantity badalne par poora page skeleton na bane.
   const [loaded, setLoaded] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => {
     if (user) dispatch(getCart()).finally(() => setLoaded(true));
@@ -68,6 +71,7 @@ function CartPage() {
 
   // clear complete bag
   const handleClearCart = () => {
+    setConfirmClear(false);
     Object.values(debounceTimers.current).forEach(clearTimeout);
     debounceTimers.current = {};
     dispatch(clearCartAsync());
@@ -115,6 +119,7 @@ function CartPage() {
 
   const shipping = totalPrice > 1000 ? 0 : 200;
   const grandTotal = totalPrice + shipping;
+  const freeProgress = Math.min(100, Math.round((totalPrice / 1001) * 100));
 
   return (
     <div className="bg-surface">
@@ -131,7 +136,7 @@ function CartPage() {
           </div>
           <button
             type="button"
-            onClick={handleClearCart}
+            onClick={() => setConfirmClear(true)}
             className="inline-flex items-center gap-1.5 py-2 text-sm font-medium text-ink-soft hover:text-red-600"
           >
             <FiTrash2 size={16} /> Clear cart
@@ -148,7 +153,7 @@ function CartPage() {
               const unitPrice = item.currentProductPrice || item.productId?.price || 0;
 
               return (
-                <li key={item._id} className="card flex gap-4 p-4">
+                <li key={item._id} className="card animate-fade-in flex gap-4 p-4">
                   <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-line bg-surface sm:h-24 sm:w-24">
                     <img
                       src={getCartItemImage(item)}
@@ -231,11 +236,15 @@ function CartPage() {
                 </div>
               </dl>
 
-              {shipping > 0 && (
-                <p className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-800">
-                  Add Rs. {(1001 - totalPrice).toLocaleString()} more for free delivery.
+              {/* Free delivery progress */}
+              <div className="mt-4 rounded-lg bg-support-soft px-3 py-3 text-xs text-ink">
+                <p className="mb-2 flex items-center gap-1.5 font-medium">
+                  {shipping === 0 ? <><FiCheck size={14} className="text-support" /> You get free delivery</> : <><FiTruck size={14} className="text-support" /> Add Rs. {(1001 - totalPrice).toLocaleString()} more for free delivery</>}
                 </p>
-              )}
+                <div className="h-2 overflow-hidden rounded-full bg-paper" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={freeProgress} aria-label="Progress to free delivery">
+                  <div className="h-full rounded-full bg-support transition-all duration-700" style={{ width: `${freeProgress}%` }} />
+                </div>
+              </div>
 
               <div className="mt-4 flex justify-between border-t border-line pt-4">
                 <span className="font-semibold">Total</span>
@@ -250,7 +259,20 @@ function CartPage() {
           </aside>
 
         </div>
+
+        <RelatedProducts excludeId="" />
       </div>
+
+      <ConfirmDialog
+        open={confirmClear}
+        title="Clear your cart?"
+        message="All items will be removed from your cart."
+        confirmLabel="Clear cart"
+        cancelLabel="Keep items"
+        danger
+        onConfirm={handleClearCart}
+        onClose={() => setConfirmClear(false)}
+      />
     </div>
   );
 }

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
-import { FiArrowLeft, FiStar, FiMinus, FiPlus, FiEdit2 } from 'react-icons/fi';
+import { FiArrowLeft, FiStar, FiMinus, FiPlus, FiEdit2, FiTruck, FiDollarSign, FiCreditCard, FiClock, FiCheck } from 'react-icons/fi';
 import {
   getSingleProduct,
   selectProduct,
@@ -15,6 +15,9 @@ import { selectUser } from '../../redux/slices/authSlice';
 import { ProductPageSkeleton } from '../../components/common/Skeleton';
 import Spinner from '../../components/common/Spinner';
 import ProductGallery from '../../components/products/ProductGallery';
+import RelatedProducts from '../../components/products/RelatedProducts';
+import { selectCategories } from '../../redux/slices/categorySlice';
+import { formatDate } from '../../utils/formatDate';
 
 function ProductDetailPage() {
   const { id } = useParams();
@@ -25,6 +28,8 @@ function ProductDetailPage() {
   const loading = useSelector(selectLoading);
   const user = useSelector(selectUser);
   const [adding, setAdding] = useState(false);       // Add to cart chal raha hai
+  const [justAdded, setJustAdded] = useState(false);  // add hone ke baad 3 second "Added" dikhao
+  const categories = useSelector(selectCategories) || [];
   const [reviewing, setReviewing] = useState(false);   // review submit ho raha hai
 
   const product = productData?.product ? productData.product : productData;
@@ -156,7 +161,11 @@ function ProductDetailPage() {
     })).then((res) => {
       setAdding(false);
       // Error ka toast Toast.jsx dikha deta hai
-      if (!res.error) toast.success('Added to cart');
+      if (!res.error) {
+        toast.success('Added to cart');
+        setJustAdded(true);
+        window.setTimeout(() => setJustAdded(false), 3000);
+      }
     });
   };
 
@@ -203,17 +212,27 @@ function ProductDetailPage() {
         : 'border-line bg-paper text-ink hover:border-brand-700'
     }`;
 
+  const dept = categories.find((c) => c._id === product.category?._id) || product.category;
+  const lowStock = currentStock > 0 && currentStock <= 5;
+
   return (
-    <div>
+    <div data-dept={dept?.theme || 'default'}>
       <div className="container-page py-8">
 
-        {/* Back */}
-        <button
-          onClick={() => navigate(-1)}
-          className="mb-4 inline-flex items-center gap-1.5 py-2 text-sm font-medium text-ink-soft hover:text-brand-700"
-        >
-          <FiArrowLeft size={16} /> Back
-        </button>
+        {/* Back + breadcrumb */}
+        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <button
+            onClick={() => navigate(-1)}
+            className="inline-flex items-center gap-1.5 py-2 text-sm font-medium text-ink-soft hover:text-brand-700"
+          >
+            <FiArrowLeft size={16} /> Back
+          </button>
+          <nav aria-label="Breadcrumb" className="min-w-0 truncate text-xs text-ink-faint">
+            <Link to="/" className="hover:text-ink">Home</Link>
+            {dept?.slug && <> / <Link to={`/department/${dept.slug}`} className="hover:text-ink">{dept.name}</Link></>}
+            {' / '}<span className="text-ink-soft">{product.name}</span>
+          </nav>
+        </div>
 
         {/* Main */}
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-12">
@@ -230,10 +249,14 @@ function ProductDetailPage() {
           <div className="min-w-0">
             <div className="mb-3 flex flex-wrap gap-2">
               {product.brand && <span className="badge-muted">{product.brand}</span>}
-              {product.category?.name && <span className="badge-success">{product.category.name}</span>}
+              {product.category?.name && (
+                dept?.slug
+                  ? <Link to={`/department/${dept.slug}`} className="badge-success hover:opacity-80">{product.category.name}</Link>
+                  : <span className="badge-success">{product.category.name}</span>
+              )}
             </div>
 
-            <h1 className="text-2xl font-semibold leading-snug sm:text-3xl">{product.name}</h1>
+            <h1 className="font-display text-2xl font-semibold leading-snug sm:text-3xl">{product.name}</h1>
 
             {hasReviews && (
               <div className="mt-3 flex items-center gap-1.5 text-sm">
@@ -332,17 +355,30 @@ function ProductDetailPage() {
                   </div>
                 </div>
                 <span className={`${currentStock > 0 ? 'badge-success' : 'badge-danger'} self-end mb-2.5`}>
-                  {currentStock > 0 ? `${currentStock} in stock` : 'Out of stock'}
+                  {currentStock === 0 ? 'Out of stock' : lowStock ? `Only ${currentStock} left` : `${currentStock} in stock`}
                 </span>
               </div>
 
               <button
                 onClick={handleAddToCart}
                 disabled={currentStock === 0 || adding}
-                className="btn-primary btn-lg w-full"
+                className={`btn-lg w-full ${justAdded ? 'btn bg-support text-on-accent' : 'btn-primary'}`}
               >
-                {adding ? <><Spinner size={18} /> Adding…</> : currentStock === 0 ? 'Out of stock' : 'Add to cart'}
+                {adding ? <><Spinner size={18} /> Adding…</> : justAdded ? <><FiCheck size={18} /> Added to cart</> : currentStock === 0 ? 'Out of stock' : 'Add to cart'}
               </button>
+              {justAdded && (
+                <Link to="/cart" className="btn-secondary w-full animate-fade-up">View cart and checkout</Link>
+              )}
+
+              {/* Sirf wo baatein jo store mein sach hain */}
+              <ul className="grid gap-2 text-sm text-ink-soft sm:grid-cols-3">
+                <li className="flex items-center gap-2 rounded-lg bg-support-soft px-3 py-2"><FiDollarSign size={16} className="shrink-0 text-support" /> Cash on delivery</li>
+                <li className="flex items-center gap-2 rounded-lg bg-support-soft px-3 py-2"><FiTruck size={16} className="shrink-0 text-support" /> Free over Rs. 1,000</li>
+                <li className="flex items-center gap-2 rounded-lg bg-support-soft px-3 py-2"><FiCreditCard size={16} className="shrink-0 text-support" /> Pay by card</li>
+              </ul>
+              {product.updatedAt && (
+                <p className="flex items-center gap-1.5 text-xs text-ink-faint"><FiClock size={13} /> Last updated {formatDate(product.updatedAt)}</p>
+              )}
             </div>
           </div>
         </div>
@@ -419,6 +455,14 @@ function ProductDetailPage() {
             <p className="text-sm text-ink-soft">No reviews yet. Be the first to share your experience.</p>
           )}
         </section>
+
+        <RelatedProducts
+          categoryId={product.category?._id}
+          categorySlug={dept?.slug}
+          categoryName={product.category?.name}
+          excludeId={product._id}
+          brand={product.brand}
+        />
 
       </div>
     </div>
