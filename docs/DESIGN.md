@@ -27,3 +27,7 @@ so components never hard-code a hex value and both themes work automatically.
   Create/update them in the database with `node scripts/seedDepartments.js` (run from `server/`, `--dry` to preview; safe to rerun).
 - Pictures: `client/public/images/departments/<slug>.jpg` (see the README there). Missing picture = coloured circle with icon.
 - Per-department theme: wrap a page in `data-dept="<theme>"` and `bg-support`, `text-support`, `bg-support-soft` follow that department.
+
+## Department page and demo products
+- `/department/<slug>`: header, brand slider (brands come from the products' `brand` field), sort, products. Brand is kept in the URL (`?brand=Oppo`).
+- Demo products for every department: `node scripts/seedDemoProducts.js` (run from `server/`; `--dry` to preview, `--remove` deletes only the products it made).

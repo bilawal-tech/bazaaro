@@ -14,7 +14,7 @@ function DepartmentSidebar({ departments = [], className = '' }) {
       <ul className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-3 lg:hidden [scrollbar-width:none]">
         {departments.map((d) => (
           <li key={d._id} className="w-20 shrink-0 text-center">
-            <Link to={`/shop?category=${d._id}`} className="group block">
+            <Link to={`/department/${d.slug}`} className="group block">
               <DepartmentImage dept={d} className="mx-auto h-16 w-16 ring-2 ring-line transition group-hover:ring-support" iconSize={24} />
               <span className="mt-2 block text-xs font-medium leading-tight text-ink-soft group-hover:text-ink">{d.name}</span>
             </Link>
@@ -27,7 +27,7 @@ function DepartmentSidebar({ departments = [], className = '' }) {
         {departments.map((d) => (
           <li key={d._id}>
             <Link
-              to={`/shop?category=${d._id}`}
+              to={`/department/${d.slug}`}
               className="group flex items-center gap-3 rounded-xl p-2 transition hover:bg-paper hover:shadow-card"
             >
               <DepartmentImage dept={d} className="h-12 w-12 ring-2 ring-line transition group-hover:scale-105 group-hover:ring-support" iconSize={20} />

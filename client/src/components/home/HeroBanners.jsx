@@ -31,7 +31,7 @@ function HeroBanners({ categories = [] }) {
 
   const linkFor = (slug) => {
     const cat = categories.find((c) => c.slug === slug);
-    return cat ? `/shop?category=${cat._id}` : '/shop';
+    return cat ? `/department/${cat.slug}` : '/shop';
   };
 
   return (

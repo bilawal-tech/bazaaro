@@ -12,7 +12,7 @@ function DepartmentImage({ dept, className = 'h-20 w-20', iconSize = 30, src }) 
     return (
       <span
         aria-hidden="true"
-        className={`flex shrink-0 items-center justify-center rounded-full ${className}`}
+        className={`dept-ph flex shrink-0 items-center justify-center rounded-full ${className}`}
         style={{ backgroundColor: `${color}22`, color }}
       >
         <Icon size={iconSize} />
