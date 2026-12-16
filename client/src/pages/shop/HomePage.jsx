@@ -15,15 +15,17 @@ import { HOME_GRID } from '../../components/products/productGrid';
 import { ProductGridSkeleton } from '../../components/common/Skeleton';
 import EmptyState from '../../components/common/EmptyState';
 import API from '../../services/api';
-import { getImageUrl } from '../../utils/imageUrl';
+import { onSale } from '../../utils/product';
+import HeroBanners from '../../components/home/HeroBanners';
+import DepartmentSidebar from '../../components/home/DepartmentSidebar';
+import DiscountBanners from '../../components/home/DiscountBanners';
+import DealGroups from '../../components/home/DealGroups';
 
 const STEPS = [
   { icon: <FiSearch size={20} />,       title: 'Choose',  text: 'Browse the store and pick what you like.' },
   { icon: <FiShoppingCart size={20} />, title: 'Order',   text: 'Add to cart and enter your delivery address.' },
   { icon: <FiDollarSign size={20} />,   title: 'Pay on delivery', text: 'Pay cash when your order arrives.' },
 ];
-
-const onSale = (p) => p.discountPrice > 0 && p.discountPrice < p.price;
 
 function HomePage() {
   const dispatch      = useDispatch();
@@ -32,6 +34,13 @@ function HomePage() {
   const totalProducts = useSelector(selectTotalProducts);
   const categories    = useSelector(selectCategories);
   const user          = useSelector(selectUser);
+
+  // Departments (seedDepartments chalane ke baad). Seed na hua ho to saari categories dikhao.
+  const departments = (() => {
+    const list = categories || [];
+    const deps = list.filter((c) => c.isDepartment);
+    return deps.length > 0 ? deps : list;
+  })();
 
   // Pehli fetch ke baad hi "No products" dikhao, warna pehle frame par jhalak aati hai
   const [loaded, setLoaded]   = useState(false);
@@ -47,7 +56,7 @@ function HomePage() {
   useEffect(() => {
     let cancelled = false;
     API.get('/products?page=1&limit=24&sortby=-createdAt')
-      .then(({ data }) => { if (!cancelled) setDeals((data.products || []).filter(onSale).slice(0, 4)); })
+      .then(({ data }) => { if (!cancelled) setDeals((data.products || []).filter(onSale)); })
       .catch(() => {});
     API.get('/products?page=1&limit=8&sortby=-ratings')
       .then(({ data }) => { if (!cancelled) setTopRated((data.products || []).filter(p => p.numReviews > 0).slice(0, 4)); })
@@ -70,66 +79,30 @@ function HomePage() {
   return (
     <div>
 
-      {/* Hero */}
-      <section className="bg-accent-50">
-        <div className="container-page grid items-center gap-10 py-14 lg:grid-cols-2 lg:py-20">
-          <div>
-            <h1 className="text-4xl font-bold leading-tight text-brand-900 sm:text-5xl">
-              Everyday products, <span className="text-brand-700">one store</span>
-            </h1>
-            <p className="mt-4 max-w-lg text-lg text-ink-soft">
-              Home, electronics, clothing and more. Order online and pay when it arrives.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/shop" className="btn-primary btn-lg">Shop now</Link>
-              <Link to="/shop?sort=-createdAt" className="btn-secondary btn-lg">New arrivals</Link>
-            </div>
-          </div>
+      {/* Hero: 4 banners */}
+      <HeroBanners categories={categories || []} />
 
-          <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
-            {highlights.map((h) => (
-              <li key={h.title} className="card flex items-center gap-4 p-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-brand-800">
-                  {h.icon}
-                </span>
-                <div>
-                  <p className="font-semibold text-ink">{h.title}</p>
-                  <p className="text-sm text-ink-soft">{h.text}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {/* Store ki 3 baatein */}
+      <section className="container-page pt-5" aria-label="Store highlights">
+        <ul className="grid gap-3 sm:grid-cols-3">
+          {highlights.map((h) => (
+            <li key={h.title} className="card flex items-center gap-3 p-3.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-support-soft text-support">
+                {h.icon}
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-ink">{h.title}</p>
+                <p className="text-xs text-ink-soft">{h.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* Categories */}
-      {categories && categories.length > 0 && (
-        <section className="container-page pt-14">
-          <h2 className="section-title mb-5">Shop by category</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-            {categories.map((cat) => (
-              <Link
-                key={cat._id}
-                to={`/shop?category=${cat._id}`}
-                className="card group flex items-center gap-3 p-3 transition hover:border-brand-700 hover:shadow-pop"
-              >
-                {cat.image ? (
-                  <img src={getImageUrl(cat.image)} alt="" className="h-11 w-11 shrink-0 rounded-lg bg-surface object-cover sm:h-14 sm:w-14" />
-                ) : (
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-lg font-semibold text-brand-800 sm:h-14 sm:w-14 sm:text-xl">
-                    {cat.name?.charAt(0).toUpperCase()}
-                  </span>
-                )}
-                <span className="min-w-0 flex-1 text-sm font-medium leading-snug text-ink group-hover:text-brand-800 sm:text-base">{cat.name}</span>
-                <FiArrowRight size={16} className="hidden shrink-0 text-ink-faint transition group-hover:translate-x-0.5 sm:block" />
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* Featured products */}
-      <section className="container-page py-14">
+      <section className="container-page grid gap-8 py-12 lg:grid-cols-[15rem_1fr] lg:py-14">
+        <DepartmentSidebar departments={departments} className="lg:sticky lg:top-28 lg:self-start" />
+        <div className="min-w-0">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
             <h2 className="section-title">Featured products</h2>
@@ -151,25 +124,11 @@ function HomePage() {
         ) : (
           <EmptyState icon={<FiPackage size={28} />} title="No products yet" text="New products are on the way. Please check back soon." />
         )}
+        </div>
       </section>
 
-      {/* Deals */}
-      {deals.length > 0 && (
-        <section className="container-page pb-14">
-          <div className="mb-6 flex items-end justify-between gap-4">
-            <div>
-              <h2 className="section-title">On sale</h2>
-              <p className="mt-1 text-sm text-ink-soft">Products with a lower price right now</p>
-            </div>
-            <Link to="/shop" className="link flex shrink-0 items-center gap-1 py-2 text-sm">
-              View all <FiArrowRight size={16} />
-            </Link>
-          </div>
-          <div className={HOME_GRID}>
-            {deals.map((product) => <ProductCard key={product._id} product={product} />)}
-          </div>
-        </section>
-      )}
+      {/* Discount banners (asli discount wale products) */}
+      <DiscountBanners products={deals} />
 
       {/* Top rated */}
       {topRated.length > 0 && (
@@ -215,6 +174,9 @@ function HomePage() {
           </div>
         </section>
       )}
+
+      {/* Footer se pehle: 3 deal dabbe */}
+      <DealGroups />
     </div>
   );
 }

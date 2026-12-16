@@ -21,6 +21,7 @@ import { ThemeProvider } from "./theme/ThemeContext";
 //pages
 import HomePage from "./pages/shop/HomePage";
 import ShopPage from "./pages/shop/ShopPage";
+import DealsPage from "./pages/shop/DealsPage";
 import ProductDetailPage from "./pages/shop/ProductDetailPage";
 import CartPage from "./pages/cart/CartPage";
 import CheckoutPage from "./pages/order/CheckoutPage";
@@ -79,6 +80,7 @@ function App() {
             {/* Public Routes */}
              <Route path="/" element={<HomePage />} />
              <Route path="/shop" element={<ShopPage />} /> 
+            <Route path="/deals" element={<DealsPage />} />
             <Route path="/product/:id" element={<ProductDetailPage />} />
             <Route path="/login" element={<LoginPage />} />
              <Route path="/register" element={<RegisterPage />} />
