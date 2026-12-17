@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { FiRefreshCw, FiTruck } from 'react-icons/fi';
+import { FiRefreshCw, FiTruck, FiMapPin, FiBox, FiDollarSign } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import API from '../../services/api';
 import { selectUser } from '../../redux/slices/authSlice';
@@ -31,6 +31,7 @@ function RiderHome() {
   const [reload, setReload] = useState(0);
   const [data, setData] = useState(null);          // { tab, page, orders, pages }
   const [loadFailed, setLoadFailed] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [confirm, setConfirm] = useState(null);    // { order, action } deliver / give back ke liye
   const [failing, setFailing] = useState(null);    // order jis ki delivery fail likhni hai
@@ -40,7 +41,7 @@ function RiderHome() {
     const load = async () => {
       try {
         const res = await API.get(`/rider/orders?tab=${tab}&page=${page}&limit=20`);
-        if (!cancelled) { setData({ tab, page, orders: res.data.orders || [], pages: res.data.pages || 1 }); setLoadFailed(false); }
+        if (!cancelled) { setData({ tab, page, orders: res.data.orders || [], pages: res.data.pages || 1 }); setLoadFailed(false); setUpdatedAt(new Date()); }
       } catch (error) {
         console.error(error);
         if (!cancelled) setLoadFailed(true);
@@ -91,22 +92,32 @@ function RiderHome() {
 
   const ready = data && data.tab === tab && data.page === page;
   const orders = ready ? data.orders : [];
+  const cash = orders.reduce((n, o) => n + (Number(o.collectAmount) || 0), 0);
 
   return (
     <div className="container-page py-6 sm:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="page-title">Hello, {rider?.name}</h1>
-          <p className="mt-1 text-sm text-ink-soft">
-            {rider?.rider?.city ? `Your city: ${rider.rider.city}` : 'No city set. Ask the admin.'}
-          </p>
+      <section className="relative overflow-hidden rounded-2xl bg-brand-800 p-5 text-on-brand shadow-card sm:p-6">
+        <span className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-on-brand/10" aria-hidden="true" />
+        <span className="pointer-events-none absolute -bottom-12 right-16 h-28 w-28 rounded-full bg-on-brand/5" aria-hidden="true" />
+        <div className="relative flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-sm opacity-80">Rider</p>
+            <h1 className="font-display text-2xl font-semibold text-on-brand sm:text-3xl">Hello, {rider?.name}</h1>
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-on-brand/15 px-3 py-1 text-sm text-on-brand">
+              <FiMapPin size={14} />
+              {rider?.rider?.city ? rider.rider.city : 'No city set. Ask the admin.'}
+            </p>
+          </div>
+          <div className="flex flex-col items-end gap-1.5">
+            {updatedAt && <span className="text-xs opacity-75">Updated {updatedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>}
+            <button type="button" onClick={() => setReload((n) => n + 1)} className="inline-flex items-center gap-1.5 rounded-lg bg-on-brand/15 text-on-brand px-3 py-1.5 text-sm font-medium transition hover:bg-on-brand/25">
+              <FiRefreshCw size={14} /> Refresh
+            </button>
+          </div>
         </div>
-        <button type="button" onClick={() => setReload((n) => n + 1)} className="btn-secondary btn-sm">
-          <FiRefreshCw size={14} /> Refresh
-        </button>
-      </div>
+      </section>
 
-      <div className="mt-5 flex gap-1 border-b border-line" role="tablist">
+      <div className="mt-5 grid grid-cols-3 gap-1 rounded-xl bg-surface p-1 ring-1 ring-line" role="tablist">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -114,14 +125,30 @@ function RiderHome() {
             role="tab"
             aria-selected={tab === t.key}
             onClick={() => switchTab(t.key)}
-            className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition ${
-              tab === t.key ? 'border-brand-700 text-brand-800' : 'border-transparent text-ink-soft hover:text-ink'
+            className={`rounded-lg px-2 py-2.5 text-sm font-medium transition ${
+              tab === t.key ? 'bg-paper text-brand-800 shadow-card' : 'text-ink-soft hover:text-ink'
             }`}
           >
             {t.label}
+            {tab === t.key && ready && orders.length > 0 && (
+              <span className="ml-1.5 hidden rounded-full bg-brand-100 px-1.5 py-0.5 text-[11px] font-semibold text-brand-800 sm:inline">{orders.length}</span>
+            )}
           </button>
         ))}
       </div>
+
+      {tab === 'mine' && ready && orders.length > 0 && (
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="card flex items-center gap-3 p-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-100 text-brand-800"><FiBox size={16} /></span>
+            <div><p className="text-lg font-semibold leading-tight tabular-nums">{orders.length}</p><p className="text-xs text-ink-soft">To deliver</p></div>
+          </div>
+          <div className="card flex items-center gap-3 p-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-100 text-amber-800"><FiDollarSign size={16} /></span>
+            <div><p className="text-lg font-semibold leading-tight tabular-nums">Rs. {cash.toLocaleString()}</p><p className="text-xs text-ink-soft">Cash to collect</p></div>
+          </div>
+        </div>
+      )}
 
       <div className="mt-5">
         {loadFailed && !ready ? (

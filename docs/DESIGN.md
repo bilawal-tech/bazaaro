@@ -48,3 +48,9 @@ so components never hard-code a hex value and both themes work automatically.
 - `GET /api/admin/stats` (admin only) returns last-30-day numbers in one call: totals, 7-day change, daily series (Asia/Karachi days), status/payment counts, top products/cities, live delivery counts, low stock. Cancelled orders are left out of revenue and orders.
 - Charts are hand-drawn SVG in `client/src/components/admin/charts.jsx` (Sparkline, AreaChart, Donut, BarList). No chart library. The area chart also works with the left/right arrow keys.
 - Admin pages stay light-only for now.
+
+## Rider page (ui-10)
+
+- Header banner (brand colour) with name, city and last updated time. Segmented tabs. "My deliveries" shows a summary (orders to deliver, cash to collect).
+- Each card has a coloured left edge, a 4-step progress line (`components/rider/DeliverySteps.jsx`) and large tap-friendly buttons. Dialogs animate like the rest of the store.
+- Works in light and dark mode through the design tokens.

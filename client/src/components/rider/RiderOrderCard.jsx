@@ -1,5 +1,6 @@
 import { FiMapPin, FiPhone } from 'react-icons/fi';
 import { getDeliveryMeta } from '../../utils/orderStatus';
+import DeliverySteps from './DeliverySteps';
 
 const money = (n) => `Rs. ${Number(n || 0).toLocaleString()}`;
 const when = (d) => (d ? new Date(d).toLocaleString('en-PK', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '');
@@ -9,6 +10,14 @@ const shortId = (id) => `#${String(id).slice(-8).toUpperCase()}`;
 const mapsUrl = (a) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([a?.street, a?.city].filter(Boolean).join(', '))}`;
 
+const ACCENT = {
+  assigned: 'border-l-brand-700',
+  picked_up: 'border-l-amber-500',
+  out_for_delivery: 'border-l-amber-500',
+  delivered: 'border-l-brand-700',
+  failed: 'border-l-red-500',
+};
+
 // Ek order ka card. tab: 'available' | 'mine' | 'done'. onAction(order, action) parent sambhalta hai.
 function RiderOrderCard({ order, tab, busy, onAction }) {
   const d = order.delivery;
@@ -16,7 +25,7 @@ function RiderOrderCard({ order, tab, busy, onAction }) {
   const a = order.shippingAddress;
 
   return (
-    <article className="card p-4 sm:p-5">
+    <article className={`card hover-lift animate-fade-up border-l-4 p-4 sm:p-5 ${tab === 'available' ? 'border-l-support' : ACCENT[d?.status] || 'border-l-line'}`}>
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-mono text-sm font-semibold text-ink">{shortId(order._id)}</p>
@@ -37,6 +46,12 @@ function RiderOrderCard({ order, tab, busy, onAction }) {
           )}
         </div>
       </header>
+
+      {tab === 'mine' && d && (
+        <div className="mt-4 rounded-lg bg-surface px-2 py-3">
+          <DeliverySteps status={d.status} accepted={!d.needsAccept} />
+        </div>
+      )}
 
       {tab === 'available' ? (
         <p className="mt-3 text-sm text-ink-soft">
@@ -71,7 +86,7 @@ function RiderOrderCard({ order, tab, busy, onAction }) {
           </ul>
 
           {order.orderNote && <p className="rounded bg-surface px-3 py-2 text-ink-soft">Note: {order.orderNote}</p>}
-          <p className="font-medium text-ink">Total {money(order.totalPrice)}</p>
+          <p className="flex items-center justify-between border-t border-line pt-3 font-medium text-ink"><span>Total</span><span className="tabular-nums">{money(order.totalPrice)}</span></p>
 
           {tab === 'done' && d?.status === 'delivered' && <p className="text-xs text-ink-faint">Delivered {when(d.deliveredAt)}</p>}
           {tab === 'done' && d?.status === 'failed' && (
@@ -82,31 +97,31 @@ function RiderOrderCard({ order, tab, busy, onAction }) {
 
       {tab === 'available' && (
         <div className="mt-4">
-          <button type="button" disabled={busy} onClick={() => onAction(order, 'accept')} className="btn-primary w-full">
+          <button type="button" disabled={busy} onClick={() => onAction(order, 'accept')} className="btn-primary btn-lg w-full">
             Accept order
           </button>
         </div>
       )}
 
       {tab === 'mine' && (
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 [&>button]:min-h-12">
           {d.status === 'assigned' && d.needsAccept && (
-            <button type="button" disabled={busy} onClick={() => onAction(order, 'accept')} className="btn-primary">Accept order</button>
+            <button type="button" disabled={busy} onClick={() => onAction(order, 'accept')} className="btn-primary btn-lg">Accept order</button>
           )}
           {d.status === 'assigned' && !d.needsAccept && (
-            <button type="button" disabled={busy} onClick={() => onAction(order, 'pickup')} className="btn-primary">Picked up</button>
+            <button type="button" disabled={busy} onClick={() => onAction(order, 'pickup')} className="btn-primary btn-lg">Picked up</button>
           )}
           {d.status === 'assigned' && (
-            <button type="button" disabled={busy} onClick={() => onAction(order, 'release')} className="btn-secondary">Give back</button>
+            <button type="button" disabled={busy} onClick={() => onAction(order, 'release')} className="btn-secondary btn-lg">Give back</button>
           )}
           {d.status === 'picked_up' && (
-            <button type="button" disabled={busy} onClick={() => onAction(order, 'out')} className="btn-primary">Out for delivery</button>
+            <button type="button" disabled={busy} onClick={() => onAction(order, 'out')} className="btn-primary btn-lg">Out for delivery</button>
           )}
           {d.status === 'out_for_delivery' && (
-            <button type="button" disabled={busy} onClick={() => onAction(order, 'deliver')} className="btn-primary">Delivered</button>
+            <button type="button" disabled={busy} onClick={() => onAction(order, 'deliver')} className="btn-primary btn-lg">Delivered</button>
           )}
           {(d.status === 'picked_up' || d.status === 'out_for_delivery') && (
-            <button type="button" disabled={busy} onClick={() => onAction(order, 'fail')} className="btn-secondary">Delivery failed</button>
+            <button type="button" disabled={busy} onClick={() => onAction(order, 'fail')} className="btn-secondary btn-lg">Delivery failed</button>
           )}
         </div>
       )}

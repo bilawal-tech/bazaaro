@@ -16,12 +16,12 @@ function FailDialog({ open, busy, onSubmit, onClose }) {
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-ink/50" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 animate-fade-in bg-black/50 backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
       <form
         role="dialog"
         aria-modal="true"
         aria-labelledby="fail-title"
-        className="card relative w-full max-w-sm p-6 shadow-pop"
+        className="card relative w-full max-w-sm animate-pop-in p-6 shadow-pop"
         onSubmit={(e) => { e.preventDefault(); if (valid && !busy) onSubmit(reason.trim()); }}
       >
         <h2 id="fail-title" className="text-lg font-semibold">Delivery failed</h2>
