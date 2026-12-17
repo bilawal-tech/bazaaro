@@ -42,3 +42,9 @@ so components never hard-code a hex value and both themes work automatically.
 - Checkout pre-fills the address from the profile and asks for confirmation before placing the order.
 - After an order is placed the Orders page shows an "Order placed" success box (passed through router state, dismissible).
 - Profile has a header with initials and member-since date, and a password strength bar. The 404 page offers search and department links.
+
+## Admin dashboard (ui-9)
+
+- `GET /api/admin/stats` (admin only) returns last-30-day numbers in one call: totals, 7-day change, daily series (Asia/Karachi days), status/payment counts, top products/cities, live delivery counts, low stock. Cancelled orders are left out of revenue and orders.
+- Charts are hand-drawn SVG in `client/src/components/admin/charts.jsx` (Sparkline, AreaChart, Donut, BarList). No chart library. The area chart also works with the left/right arrow keys.
+- Admin pages stay light-only for now.

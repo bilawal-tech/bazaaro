@@ -124,6 +124,9 @@ app.use('/api/orders', OrderRoutes);
 
 // Riders: admin banata aur sambhalta hai (rider ke apne routes agle patch mein)
 app.use('/api/riders', require('./routes/riderRoutes'));
+
+// Admin dashboard ke numbers
+app.use('/api/admin/stats', require('./routes/adminStatsRoutes'));
 // Rider ke apne orders (sirf rider role)
 app.use('/api/rider/orders', require('./routes/riderOrderRoutes'));
 

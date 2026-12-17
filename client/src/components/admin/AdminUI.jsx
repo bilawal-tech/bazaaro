@@ -20,14 +20,24 @@ export function AdminHeader({ title, subtitle, actions }) {
   );
 }
 
-export function StatCard({ label, value, icon }) {
+export function StatCard({ label, value, icon, delta, hint, spark }) {
+  const up = delta != null && delta >= 0;
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5">
+    <div className="rounded-lg border border-slate-200 bg-white p-5 transition hover:border-slate-300 hover:shadow-sm" title={hint}>
       <div className="flex items-center justify-between text-slate-400">
         <span className="text-sm text-slate-500">{label}</span>
         {icon}
       </div>
-      <p className="mt-2 text-2xl font-semibold tabular-nums text-slate-900">{value}</p>
+      <p className="mt-2 text-xl font-semibold tabular-nums text-slate-900 sm:text-2xl">{value}</p>
+      <div className="mt-1 flex items-center justify-between gap-2 text-xs">
+        {delta != null ? (
+          <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 font-medium ${up ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+            {up ? '▲' : '▼'} {Math.abs(delta)}%
+          </span>
+        ) : <span />}
+        {hint && <span className={`truncate text-slate-400 ${delta != null ? 'hidden sm:inline' : ''}`}>{hint}</span>}
+      </div>
+      {spark && <div className="mt-2">{spark}</div>}
     </div>
   );
 }
